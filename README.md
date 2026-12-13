@@ -4,7 +4,7 @@
 
 👉 **Provala qui: https://guitarman344.github.io/zodiamo/**
 
-![Zodiamo](screenshots/coppia.jpg)
+![Zodiamo](screenshots/coppia-v2.jpg)
 
 ## Cosa fa
 
@@ -17,13 +17,13 @@
 
 | Risultato di coppia | Oroscopo personalizzato |
 |---|---|
-| ![Risultato](screenshots/risultato.jpg) | ![Oroscopo personale](screenshots/oroscopo-personale.jpg) |
+| ![Risultato](screenshots/risultato-v2.jpg) | ![Oroscopo personale](screenshots/oroscopo-personale-v2.jpg) |
 
 | Il vostro cielo | Su telefono |
 |---|---|
-| ![Cielo](screenshots/cielo.jpg) | ![Mobile](screenshots/mobile.jpg) |
+| ![Cielo](screenshots/cielo-v2.jpg) | ![Mobile](screenshots/mobile-v2.jpg) |
 
-![Oroscopo cinese e numerologia](screenshots/cinese-numerologia.jpg)
+![Oroscopo cinese e numerologia](screenshots/cinese-numerologia-v2.jpg)
 
 ## Privacy
 
