@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zodiamo · affinità e oroscopo</title>
+<meta name="claude:search" content="Zodiamo, web app di astrologia per confrontare due persone (Zodiac match, in italiano e inglese): segno, ascendente, Luna, Mercurio, Venere e Marte calcolati da data, ora e luogo di nascita. Punteggi di affinità su amore, passione, emozioni, comunicazione, amicizia e lavoro, ruota zodiacale animata, cielo e fase lunare di oggi, calendario dei giorni migliori, oroscopo cinese, numerologia, rubrica e confronto di gruppo. Cielo notturno stellato con accenti corallo e turchese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&text=%E9%BC%A0%E7%89%9B%E8%99%8E%E5%85%94%E9%BE%8D%E8%9B%87%E9%A6%AC%E7%BE%8A%E7%8C%B4%E9%9B%9E%E7%8B%97%E8%B1%AC%E6%9C%A8%E7%81%AB%E5%9C%9F%E9%87%91%E6%B0%B4&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0920;--pan:rgba(34,27,84,.58);--pan2:rgba(52,42,120,.55);--ink:#f6f1ff;--mu:#b8addf;--line:rgba(170,150,255,.2);--a:#ff7b5c;--b:#5fe0cf;--gold:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h2{font-size:clamp(28px,4.4vw,40px);margin-bottom:6px}
+.sub{color:var(--mu);margin:0 0 22px;max-width:64ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.glass{background:var(--pan);border:1px solid var(--line);border-radius:24px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html{scroll-padding-top:20px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+#sky{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55vw 45vh at 88% 4%,rgba(255,123,92,.16),transparent 70%),radial-gradient(60vw 60vh at 0% 45%,rgba(95,224,207,.10),transparent 70%),radial-gradient(70vw 50vh at 60% 110%,rgba(255,210,122,.08),transparent 70%),var(--bg)}
+#sky i{position:absolute;left:0;top:0;border-radius:50%;background:transparent}
+#sky .s1{width:1px;height:1px;animation:tw 5s ease-in-out infinite}
+#sky .s2{width:2px;height:2px;animation:tw 7s ease-in-out infinite 1.5s}
+#sky .s3{width:3px;height:3px;animation:tw 9s ease-in-out infinite 3s}
+@keyframes tw{50%{opacity:.35}}
+#sky .shoot{width:120px;height:1px;background:linear-gradient(90deg,#fff,transparent);opacity:0;transform:rotate(-28deg);animation:sh 11s linear infinite 4s}
+@keyframes sh{0%{opacity:0;translate:85vw 6vh}2%{opacity:1}7%{opacity:0;translate:45vw 30vh}100%{opacity:0;translate:45vw 30vh}}
+header{padding-block:26px 6px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+header h1{font-size:clamp(40px,7vw,64px);letter-spacing:.01em}
+header p{color:var(--mu);margin:8px 0 0;max-width:58ch;font-size:17px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:42px;min-width:48px;border-radius:22px;border:1px solid var(--line);background:var(--pan);padding:6px 16px;cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nav{display:flex;gap:8px;overflow-x:auto;padding-block:14px 4px;scrollbar-width:none}
+.nav a{flex:none;color:var(--mu);text-decoration:none;font-size:14px;font-weight:600;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.nav a:hover{color:var(--ink);border-color:var(--mu)}
+</style>
+<div id="sky" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="shoot"></i></div>
+<header class="wrap">
+  <div>
+    <h1 data-t="title">Zodiamo</h1>
+    <p data-t="lead">Confronta due persone e scopri quanto siete affini.</p>
+  </div>
+  <div class="seg" id="lang" role="group" aria-label="Lingua / Language">
+    <button type="button" data-l="it" aria-pressed="true">IT</button>
+    <button type="button" data-l="en" aria-pressed="false">EN</button>
+  </div>
+</header>
+<div class="wrap"><div class="seg mode" id="mode" role="group"></div></div>
+<nav class="wrap nav" id="nav"></nav>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:18px 18px 36px;align-items:start}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.ppl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:600px){.ppl{grid-template-columns:minmax(0,1fr)}}
+.card{position:relative;padding:18px;border-top:3px solid var(--c)}
+.card[data-p="0"]{--c:var(--a)}.card[data-p="1"]{--c:var(--b)}
+.wm{position:absolute;right:-6px;top:-18px;font-size:130px;line-height:1;color:var(--c);opacity:.13;pointer-events:none}
+.wmb{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.card:focus-within{z-index:5}
+.ac{position:relative}
+.ac input{width:100%;min-height:44px;background:rgba(10,8,32,.55);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.ac input:disabled{opacity:.45}
+.acl{position:absolute;left:0;right:0;top:100%;margin:6px 0 0;padding:5px;list-style:none;background:#1d1650;border:1px solid var(--line);border-radius:14px;z-index:30;max-height:320px;overflow:auto;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.acl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;min-height:44px;border-radius:10px;cursor:pointer}
+.acl li small{color:var(--mu);font-weight:700}
+.acl li[aria-selected=true],.acl li[data-k]:hover{background:rgba(255,255,255,.1)}
+.acl li.nores{color:var(--mu);cursor:default}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mu);margin-top:10px;min-height:36px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--c);flex:none}
+.nm{position:relative;width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);font-family:Marcellus,serif;font-size:28px;padding:2px 0 6px;color:var(--c)}
+.nm::placeholder{color:var(--c);opacity:.8}
+.chip{display:inline-block;margin:10px 0 4px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:20px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.g6{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;margin-top:8px}
+.f{display:grid;gap:3px}.f span{font-size:13px;color:var(--mu);font-weight:600}
+select,input[type=text],input[type=date],input[type=time],input[type=number]{width:100%;min-height:44px;background:rgba(10,8,32,.55);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+select:hover,input:hover{border-color:var(--mu)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;color:var(--c);min-height:34px}
+.btn{min-height:44px;border:0;border-radius:24px;padding:10px 20px;font-weight:800;cursor:pointer;background:var(--c,var(--a));color:#150e30;box-shadow:0 6px 24px -8px var(--c,var(--a));transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.ghost{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink);box-shadow:none}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.note{font-size:14px;color:var(--mu);margin:8px 0 0}
+.pos{font-size:14px;margin-top:8px;line-height:1.65}
+.hide{display:none!important}
+.wheelbox{padding:14px;position:sticky;top:14px}
+@media(max-width:960px){.wheelbox{position:static}}
+#wheel{width:100%;height:auto;display:block;max-width:560px;margin:0 auto;overflow:visible}
+#wheel .spin{transform-box:view-box;transform-origin:center;animation:spin 240s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#ring{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:14px;color:var(--mu);margin-top:6px}
+.legend b{color:var(--ink);font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;box-shadow:0 0 8px currentColor}
+</style>
+<section class="wrap top" style="padding-inline:18px">
+  <div>
+    <div class="ppl" id="ppl"></div>
+    <div class="acts">
+      <button class="btn ghost" id="swap" type="button" data-t="swap">Scambia</button>
+      <button class="btn ghost" id="reset" type="button" data-t="reset">Azzera</button>
+    </div>
+  </div>
+  <div class="glass wheelbox">
+    <svg id="wheel" viewBox="0 0 420 420" role="img"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+</section>
+
+
+<style>
+
+.mode{margin-top:14px}.mode button{min-height:46px;padding:8px 20px;font-size:15px}
+.mode button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#150e30;box-shadow:0 6px 22px -8px var(--a)}
+body.solo .card[data-p="1"],body.solo #swap,body.solo #risultato,body.solo #incroci,body.solo #oggi,body.solo #altre,body.solo #rubrica,body.solo #psel,body.solo #rsel{display:none!important}
+body.solo .ppl{grid-template-columns:minmax(0,1fr)}
+.pc3{grid-column:1/-1;padding:22px}.pc3 h3{font-size:28px;margin-bottom:6px}
+.ntg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:900px){.ntg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.ntg{grid-template-columns:minmax(0,1fr)}}
+.nt{padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.nh{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center}
+.ng{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#150e30;font-weight:800;font-size:15px}
+.nh b{display:block;font-size:15px}.nh small{color:var(--mu);font-size:13px}
+.nz{font-size:28px}
+.nt p{margin:10px 0 0;font-size:14.5px;line-height:1.45}
+.nb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px;align-items:center}
+@media(max-width:700px){.nb{grid-template-columns:minmax(0,1fr)}}
+.nb .el{grid-template-columns:5.5em minmax(0,1fr) 2.6em}
+.pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:0 0 30px}
+@media(max-width:900px){.pg{grid-template-columns:minmax(0,1fr)}}
+.pc1,.pc2{padding:22px;position:relative;overflow:hidden}
+.pc1{border-top:3px solid var(--c)}
+.pwm{position:absolute;right:-4px;top:-22px;font-size:170px;line-height:1;color:var(--c);opacity:.1;pointer-events:none}
+.pc1 h3{font-size:34px;color:var(--c)}.pc2 h3{font-size:26px}
+.pc1 p{margin:10px 0 0;font-size:15px}.pc1 p b{color:var(--mu)}
+h4{font-family:Marcellus,serif;font-weight:400;font-size:22px;margin:0 0 6px}
+.bed{margin-top:18px;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(255,111,145,.16),rgba(255,123,92,.08));border:1px solid rgba(255,111,145,.3)}
+.bed h4{color:#ff8fab}.bed p{margin:0}
+.bg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;font-size:14px}
+@media(max-width:520px){.bg3{grid-template-columns:minmax(0,1fr)}}
+.bg3 small{display:block;color:#ff8fab;font-weight:800;font-size:12px;margin-bottom:2px}
+.ar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:480px){.ar{grid-template-columns:minmax(0,1fr)}}
+.ar>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:2px 10px;align-items:center;font-size:13.5px;color:var(--mu)}
+.ar svg{grid-row:span 2}.ar b{color:var(--ink);font-size:15px;align-self:end}.ar span{align-self:start;line-height:1.35}
+.tl small{color:var(--mu);opacity:.8}
+.luck{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.luck span{font-size:14px;padding:6px 12px;border-radius:16px;background:rgba(255,255,255,.06)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:110px;margin-top:8px}
+.wk div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.wk i{width:70%;border-radius:8px 8px 3px 3px;display:block;min-height:6px}
+.wk small{font-size:12px;color:var(--mu)}
+.wk .bd small{color:var(--gold);font-weight:800}
+.nml{display:block;font-size:12px;font-weight:800;color:var(--c);opacity:.85;position:relative}
+</style>
+<section class="wrap" id="personale">
+  <h2 data-t="persH">Oroscopo personale</h2>
+  <p class="sub" data-t="persSub"></p>
+  <div class="seg" id="psel" style="margin-bottom:14px"></div>
+  <div class="pg" id="pers"></div>
+</section>
+
+<style>
+.res{padding:40px 0}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center;padding:24px;margin-bottom:18px}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+.big{width:190px;height:190px}
+.hero .v{font-family:Marcellus,serif;font-size:clamp(30px,5vw,46px);line-height:1.05}
+.hero p{color:var(--mu);margin:10px 0 0;max-width:62ch}
+.hero .acts{margin-top:16px}
+@media(max-width:640px){.hero .acts{justify-content:center}}
+#shareTxt{width:100%;min-height:90px;margin-top:10px;background:rgba(10,8,32,.6);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px/1.5 Manrope,sans-serif}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.cats{grid-template-columns:minmax(0,1fr)}}
+.cat{padding:18px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center}
+.cat h3{font-size:21px;margin-bottom:4px}
+.cat p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.45}
+.gauge{width:76px;height:76px}
+.gauge circle{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.els{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:20px 22px;margin-top:14px;align-items:center}
+@media(max-width:760px){.els{grid-template-columns:minmax(0,1fr)}}
+.el{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.6em;gap:4px 10px;align-items:center;font-size:14px;margin:6px 0}
+.el .lb{grid-row:span 2;font-weight:700}
+.el .tr{height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+.el .tr i{display:block;height:100%;border-radius:6px;transition:width .8s}
+.el .n{font-size:12px;color:var(--mu);text-align:end}
+.els h3{font-size:24px;margin-bottom:6px}
+.els p{margin:6px 0 0;color:var(--mu)}
+</style>
+<section class="res" id="risultato">
+  <div class="wrap">
+    <div class="glass hero">
+      <svg class="big" id="bigG" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      <div>
+        <div class="v" id="verd"></div>
+        <p id="elem"></p>
+        <div class="acts"><button class="btn" id="share" type="button" style="--c:var(--gold)" data-t="share">Copia risultato</button></div>
+        <textarea id="shareTxt" class="hide" readonly aria-label="Testo"></textarea>
+      </div>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="glass els">
+      <div><h3 data-t="elH">Bilancio degli elementi</h3><p id="elTxt"></p></div>
+      <div id="elBars"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;padding-block:30px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.x{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 16px;margin-bottom:10px;border-radius:16px;background:var(--pan);border:1px solid var(--line)}
+.x b{font-weight:700;font-size:15px}.x small{grid-column:1/-1;color:var(--mu);font-size:14px}
+.tag{font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:20px;align-self:start;white-space:nowrap}
+.t-h{background:rgba(95,224,207,.18);color:#9ff3e6}.t-t{background:rgba(255,123,92,.2);color:#ffb7a3}.t-n{background:rgba(255,255,255,.08);color:var(--mu)}
+.prof{padding:18px;margin-bottom:14px;border-left:3px solid var(--c);position:relative;overflow:hidden}
+.prof h3{font-size:24px;color:var(--c);margin-bottom:8px}
+.prof p{margin:8px 0 0;font-size:15px}.prof p b{color:var(--mu);font-weight:700}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.kw span{font-size:13px;padding:4px 10px;border-radius:16px;background:rgba(255,255,255,.06)}
+.kw span b{color:var(--c)!important}
+</style>
+<section class="wrap two" id="incroci">
+  <div>
+    <h2 data-t="crossH">Gli incroci tra i pianeti</h2>
+    <p class="sub" data-t="crossSub">Come si parlano i vostri pianeti.</p>
+    <div id="cross"></div>
+  </div>
+  <div>
+    <h2 data-t="howLove">Come amano</h2>
+    <p class="sub" data-t="howSub">Il tema in breve di ciascuno.</p>
+    <div id="profs"></div>
+  </div>
+</section>
+
+<style>
+.sky2{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;padding:0 0 30px}
+@media(max-width:900px){.sky2{grid-template-columns:minmax(0,1fr)}}
+.today{padding:22px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:480px){.today{grid-template-columns:minmax(0,1fr)}}
+.moon{width:120px;height:120px;filter:drop-shadow(0 0 22px rgba(255,236,190,.35))}
+.today h3{font-size:26px}
+.today .ph{color:var(--gold);font-weight:700;font-size:14px;margin-top:2px}
+.today .msg{font-size:17px;margin:10px 0 0}
+.pl{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pl span{font-size:13px;padding:4px 10px;border-radius:16px;background:rgba(255,255,255,.06)}
+.pl span.r{background:rgba(255,123,92,.2);color:#ffb7a3}
+.tl{margin:12px 0 0;padding:0;list-style:none;font-size:14.5px;color:var(--mu)}
+.tl li{margin-top:6px}.tl b{color:var(--ink)}
+.cal{padding:20px}
+.cal h3{font-size:24px;margin-bottom:4px}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px}
+.cg .wd{font-size:12px;color:var(--mu);text-align:center;font-weight:700}
+.cg button{min-height:54px;border:0;border-radius:12px;cursor:pointer;color:#140d2c;font-weight:800;display:grid;place-items:center;line-height:1.05;padding:4px 0;position:relative}
+.cg button small{font-weight:600;font-size:11px;opacity:.75}
+.cg button.best::after{content:"★";position:absolute;top:2px;right:5px;font-size:11px}
+.cg button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.cdet{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);font-size:15px}
+.cdet b{color:var(--gold)}
+</style>
+<section class="wrap" id="oggi">
+  <h2 data-t="skyH">Il vostro cielo</h2>
+  <p class="sub" data-t="skySub">Come i pianeti di oggi toccano la coppia, e i giorni migliori del prossimo mese.</p>
+  <div class="sky2">
+    <div class="glass today" id="today"></div>
+    <div class="glass cal"><h3 data-t="calH">Calendario romantico</h3><p class="note" data-t="calSub">Prossimi 30 giorni, la sera. ★ i tre giorni migliori.</p><div class="cg" id="cal"></div><div class="cdet" id="cdet"></div></div>
+  </div>
+</section>
+
+<style>
+.oth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:0 0 30px}
+@media(max-width:860px){.oth{grid-template-columns:minmax(0,1fr)}}
+.oc{padding:22px}
+.oc h3{font-size:26px;margin-bottom:12px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
+.glyph{font-family:"Noto Serif SC",serif;font-size:clamp(54px,9vw,76px);line-height:1;color:var(--c)}
+.num{font-family:Marcellus,serif;font-size:clamp(58px,10vw,84px);line-height:1;color:var(--c)}
+.who{font-size:14px;color:var(--mu);margin-top:6px}.who b{display:block;color:var(--ink);font-size:15px}
+.mid{font-family:Marcellus,serif;font-size:34px;color:var(--gold)}
+.oc .tx{margin:14px 0 0;color:var(--mu)}
+.oc .tx b{color:var(--ink)}
+.empty{color:var(--mu);font-size:15px}
+</style>
+<section class="wrap" id="altre">
+  <h2 data-t="othH">Altre affinità</h2>
+  <p class="sub" data-t="othSub">Oroscopo cinese e numerologia, dalla data di nascita.</p>
+  <div class="oth">
+    <div class="glass oc" id="cn"></div>
+    <div class="glass oc" id="nu"></div>
+  </div>
+</section>
+
+<style>
+.rk2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:0 0 30px}
+@media(max-width:900px){.rk2{grid-template-columns:minmax(0,1fr)}}
+.rank{display:grid;gap:2px}
+.rk{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:15px;cursor:pointer;background:none;border:0;padding:5px 6px;border-radius:10px;text-align:start;min-height:40px}
+.rk:hover{background:rgba(255,255,255,.05)}
+.bar{display:block;height:10px;background:rgba(255,255,255,.07);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px;background:var(--a);box-shadow:0 0 12px var(--a)}
+.rk span:last-child{text-align:end;font-weight:800}
+#rsel{margin:6px 0 12px}
+.box{padding:20px}
+.box h3{font-size:24px;margin-bottom:4px}
+table.mx{border-collapse:separate;border-spacing:3px;font-size:13px;margin:10px auto 0}
+.mx th{font-weight:400;color:var(--mu);font-size:15px;width:30px;height:30px}
+.mx td{width:30px;height:30px;text-align:center;border-radius:7px;cursor:pointer;color:#140d2c;font-weight:800}
+.mx td.on{outline:2px solid var(--ink)}
+</style>
+<section class="wrap" id="classifica">
+  <h2 data-t="best">Migliori abbinamenti</h2>
+  <p class="sub" data-t="bestSub">Segno solare contro segno solare. Tocca per confrontare.</p>
+  <div class="rk2">
+    <div class="glass box"><div class="seg" id="rsel"></div><div class="rank" id="rank"></div></div>
+    <div class="glass box"><h3 data-t="table">Tabella delle affinità</h3><div class="scroll"><table class="mx" id="mx"></table></div></div>
+  </div>
+</section>
+
+<style>
+.book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:0 0 30px}
+@media(max-width:900px){.book{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pc{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.pc b{font-weight:700;margin-right:4px}
+.pc button{min-height:36px;min-width:36px;border-radius:18px;border:0;cursor:pointer;font-weight:800;font-size:13px;background:rgba(255,255,255,.08)}
+.pc button.la{background:var(--a);color:#140d2c}.pc button.lb{background:var(--b);color:#140d2c}
+.pc button.del.sure{background:#ff5470;color:#fff;padding:0 10px}
+.gm td,.gm th{font-size:13px}
+.gm th{width:auto;padding:0 6px;white-space:nowrap;max-width:7em;overflow:hidden;text-overflow:ellipsis}
+.gm td{width:40px;cursor:default}
+</style>
+<section class="wrap" id="rubrica">
+  <h2 data-t="bookH">Rubrica e gruppo</h2>
+  <p class="sub" data-t="bookSub">Salva le persone che confronti spesso, caricale in A o B e scopri le coppie più affini del gruppo.</p>
+  <div class="book">
+    <div class="glass box"><h3 data-t="saved">Persone salvate</h3><div id="chips"></div><div id="vsA" style="margin-top:16px"></div></div>
+    <div class="glass box"><h3 data-t="group">Il gruppo</h3><div id="grp"></div></div>
+  </div>
+</section>
+
+<style>
+footer{padding:20px 0 44px;color:var(--mu);font-size:14px}
+footer p{max-width:90ch}
+</style>
+<footer class="wrap">
+  <p data-t="foot"></p>
+</footer>
+
+<script>
+const AST=(()=>{
+const R=Math.PI/180,norm=x=>((x%360)+360)%360;
+function jd(y,m,d,h){if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5+h/24}
+function kep(M,e){let E=M+e*Math.sin(M)*(1+e*Math.cos(M));for(let i=0;i<30;i++){const dd=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));E-=dd;if(Math.abs(dd)<1e-10)break}return E}
+const EL={
+ mer:d=>[48.3313+3.24587e-5*d,7.0047+5e-8*d,29.1241+1.01444e-5*d,.387098,.205635+5.59e-10*d,168.6562+4.0923344368*d],
+ ven:d=>[76.6799+2.4659e-5*d,3.3946+2.75e-8*d,54.891+1.38374e-5*d,.72333,.006773-1.302e-9*d,48.0052+1.6021302244*d],
+ mar:d=>[49.5574+2.11081e-5*d,1.8497-1.78e-8*d,286.5016+2.92961e-5*d,1.523688,.093405+2.516e-9*d,18.6021+.5240207766*d]};
+function orb(N,i,w,a,e,M){const E=kep(norm(M)*R,e),xv=a*(Math.cos(E)-e),yv=a*Math.sqrt(1-e*e)*Math.sin(E),v=Math.atan2(yv,xv),r=Math.hypot(xv,yv),n=N*R,ii=i*R,vw=v+w*R;
+ return[r*(Math.cos(n)*Math.cos(vw)-Math.sin(n)*Math.sin(vw)*Math.cos(ii)),r*(Math.sin(n)*Math.cos(vw)+Math.cos(n)*Math.sin(vw)*Math.cos(ii))]}
+function sun(d){const w=282.9404+4.70935e-5*d,e=.016709-1.151e-9*d,M=norm(356.047+.9856002585*d),E=kep(M*R,e),xv=Math.cos(E)-e,yv=Math.sqrt(1-e*e)*Math.sin(E),lon=norm(Math.atan2(yv,xv)/R+w),r=Math.hypot(xv,yv);return{lon,M,w,x:r*Math.cos(lon*R),y:r*Math.sin(lon*R)}}
+function pla(k,d,s){const [x,y]=orb(...EL[k](d));return norm(Math.atan2(y+s.y,x+s.x)/R)}
+function moon(d,s){const N=125.1228-.0529538083*d,w=318.0634+.1643573223*d,M=115.3654+13.0649929509*d;const [x,y]=orb(N,5.1454,w,60.2666,.0549,M);
+ const S=v=>Math.sin(v*R),Mm=norm(M),Ms=s.M,Ls=norm(s.w+Ms),Lm=norm(N+w+Mm),D=Lm-Ls,F=Lm-N;
+ return norm(Math.atan2(y,x)/R-1.274*S(Mm-2*D)+.658*S(2*D)-.186*S(Ms)-.059*S(2*Mm-2*D)-.057*S(Mm-2*D+Ms)+.053*S(Mm+2*D)+.046*S(2*D-Ms)+.041*S(Mm-Ms)-.035*S(D)-.031*S(Mm+Ms)-.015*S(2*F-2*D)+.011*S(Mm-4*D))}
+function asc(J,lat,lon){const d=J-2451543.5,th=norm(280.46061837+360.98564736629*(J-2451545)+lon)*R,eps=(23.4393-3.563e-7*d)*R;return norm(Math.atan2(Math.cos(th),-(Math.sin(th)*Math.cos(eps)+Math.tan(lat*R)*Math.sin(eps)))/R)}
+function at(J){const d=J-2451543.5,s=sun(d);return{sun:s.lon,moon:moon(d,s),mer:pla('mer',d,s),ven:pla('ven',d,s),mar:pla('mar',d,s)}}
+function chart(y,m,day,h,off,lat,lon){const J=jd(y,m,day,h-off),o=at(J);if(lat!=null&&lon!=null)o.asc=asc(J,lat,lon);return o}
+function retro(k,J){let d=at(J+1)[k]-at(J)[k];if(d>180)d-=360;if(d<-180)d+=360;return d<0}
+const cnyCache={},cday=J=>Math.floor(J+8/24+.5),sunAt=J=>sun(J-2451543.5).lon;
+const elong=J=>{const p=at(J);return norm(p.moon-p.sun)};
+function nmAfter(J){let prev=elong(J);for(let i=0;i<140;i++){const J2=J+.25,e=elong(J2);if(e<prev){let a=J,b=J2;for(let k=0;k<40;k++){const m=(a+b)/2;if(elong(m)>180)a=m;else b=m}return b}prev=e;J=J2}return J}
+function solstice(y){let a=jd(y,12,15,0),b=jd(y,12,28,0);for(let k=0;k<40;k++){const m=(a+b)/2;if(norm(sunAt(m))<270)a=m;else b=m}return b}
+function nmOnBefore(J){let n=nmAfter(J-32),last=n;while(cday(n)<=cday(J)){last=n;n=nmAfter(n+1)}return last}
+function hasTerm(a,b){const s=Math.floor(norm(sunAt(a-8/24-.5))/30),e=Math.floor(norm(sunAt(b-8/24-.5))/30);return s!==e}
+function cny(y){if(cnyCache[y])return cnyCache[y];
+ const m11=nmOnBefore(solstice(y-1)),m11b=nmOnBefore(solstice(y));
+ const ms=[cday(m11)];let n=m11;for(let i=0;i<14;i++){n=nmAfter(n+1);ms.push(cday(n))}
+ const count=Math.round((cday(m11b)-cday(m11))/29.53);let idx=2;
+ if(count===13&&(!hasTerm(ms[1],ms[2])||!hasTerm(ms[2],ms[3])))idx=3;
+ return cnyCache[y]=ms[idx]-.5-8/24}
+function lastSun(y,m){const t=new Date(Date.UTC(y,m+1,0));return t.getUTCDate()-t.getUTCDay()}
+function itOff(y,m,d,h){let s,e;if(y>=1996){s=[2,lastSun(y,2)];e=[9,lastSun(y,9)]}else if(y>=1981){s=[2,lastSun(y,2)];e=[8,lastSun(y,8)]}else if(y>=1966){s=[4,lastSun(y,4)];e=[8,lastSun(y,8)]}else return 1;
+ const t=Date.UTC(y,m-1,d,Math.floor(h),Math.round((h%1)*60));return t>=Date.UTC(y,s[0],s[1],2)&&t<Date.UTC(y,e[0],e[1],3)?2:1}
+const now=()=>Date.now()/864e5+2440587.5;
+return{chart,at,jd,itOff,norm,cny,retro,now}})();
+</script>
+
+<script>
+{
+const GL=['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+const ELM=['F','E','A','W','F','E','A','W','F','E','A','W'];
+const g=s=>s+'︎';
+const PK=[['sun','☉'],['asc','AC'],['moon','☽'],['mer','☿'],['ven','♀'],['mar','♂']];
+const ELC={F:'#ff7b5c',E:'#e0c070',A:'#a8bcff',W:'#5fe0cf'};
+const CATC={amore:'#ff6f91',passione:'#ff7b5c',emozioni:'#5fe0cf',comunicazione:'#a8bcff',amicizia:'#ffd27a',lavoro:'#b6e388'};
+const CN='鼠牛虎兔龍蛇馬羊猴雞狗豬',CE='木火土金水';
+const CITIES=[['Ancona',43.6158,13.5189],['Aosta',45.7372,7.3201],['Bari',41.1171,16.8719],['Bergamo',45.6983,9.6773],['Bologna',44.4949,11.3426],['Bolzano',46.4983,11.3548],['Brescia',45.5416,10.2118],['Cagliari',39.2238,9.1217],['Campobasso',41.5603,14.6627],['Carrara',44.0793,10.0978],['Catania',37.5079,15.083],['Catanzaro',38.9098,16.5877],['Ferrara',44.8381,11.6198],['Firenze',43.7696,11.2558],['Foggia',41.4622,15.5446],['Genova',44.4056,8.9463],["L'Aquila",42.3498,13.3995],['La Spezia',44.1025,9.824],['Latina',41.4676,12.9037],['Lecce',40.3515,18.175],['Livorno',43.5485,10.3106],['Lucca',43.8429,10.5027],['Massa',44.0354,10.1394],['Messina',38.1938,15.554],['Milano',45.4642,9.19],['Modena',44.6471,10.9252],['Napoli',40.8518,14.2681],['Padova',45.4064,11.8768],['Palermo',38.1157,13.3615],['Parma',44.8015,10.3279],['Perugia',43.1107,12.3908],['Pescara',42.4618,14.2161],['Pisa',43.7228,10.4017],['Potenza',40.6404,15.8056],['Prato',43.8777,11.1022],['Ravenna',44.4184,12.2035],['Reggio Calabria',38.1113,15.6473],['Reggio Emilia',44.6989,10.6297],['Rimini',44.0678,12.5695],['Roma',41.9028,12.4964],['Salerno',40.6824,14.7681],['Sarzana',44.1136,9.9597],['Sassari',40.7259,8.5557],['Siracusa',37.0755,15.2866],['Taranto',40.4644,17.247],['Torino',45.0703,7.6869],['Trento',46.0748,11.1217],['Trieste',45.6495,13.7768],['Udine',46.0711,13.2346],['Venezia',45.4408,12.3155],['Verona',45.4384,10.9916],['Viareggio',43.8657,10.2513]];
+const ASPT=['n','n','h','t','h','t','t'];
+const CAT=[
+ {k:'amore',t:[75,52,84,48,92,42,70],el:{},p:[['sun','sun',30],['ven','ven',20],['sun','moon',12.5],['moon','sun',12.5],['asc','asc',15],['ven','sun',5],['sun','ven',5]]},
+ {k:'passione',t:[76,46,76,80,86,55,90],el:{F:4,W:2},p:[['ven','mar',25],['mar','ven',25],['mar','mar',20],['sun','sun',15],['asc','mar',7.5],['mar','asc',7.5]]},
+ {k:'emozioni',t:[85,55,76,42,92,44,56],el:{W:3,E:2},p:[['moon','moon',50],['sun','moon',15],['moon','sun',15],['ven','moon',10],['moon','ven',10]]},
+ {k:'comunicazione',t:[80,56,88,50,86,42,72],el:{A:4},p:[['mer','mer',50],['mer','sun',12.5],['sun','mer',12.5],['sun','sun',25]]},
+ {k:'amicizia',t:[80,60,90,55,88,50,66],el:{A:2,F:2},p:[['sun','sun',40],['moon','moon',20],['mer','mer',20],['asc','asc',20]]},
+ {k:'lavoro',t:[70,64,82,60,85,55,72],el:{E:3},p:[['sun','sun',35],['mar','mar',25],['mer','mer',20],['asc','asc',20]]}];
+const WT={amore:.25,passione:.2,emozioni:.2,comunicazione:.15,amicizia:.1,lavoro:.1};
+const CROSS=[['sun','sun'],['moon','moon'],['ven','mar'],['mar','ven'],['sun','moon'],['moon','sun'],['ven','ven'],['mer','mer'],['mar','mar'],['asc','asc']];
+const NAV=['personale','risultato','incroci','oggi','altre','classifica','rubrica'];
+const RUL=['Marte','Venere','Mercurio','Luna','Sole','Mercurio','Venere','Plutone','Giove','Saturno','Urano','Nettuno'],RULE=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Pluto','Jupiter','Saturn','Uranus','Neptune'];
+
+const T={
+it:{
+ doc:'Zodiamo · affinità e oroscopo',title:'Zodiamo',leadS:'Il tuo oroscopo personalizzato: tema natale, profilo del segno, com\'è a letto e il cielo di oggi e della settimana.',lead:'Le stelle dicono di voi. Confronta due persone: segno, ascendente, Luna, Venere, Marte e Mercurio. Scegli i segni a mano oppure calcolali da data, ora e luogo di nascita.',
+ nav:['Oroscopo personale','Risultato','Incroci','Il vostro cielo','Cinese e numeri','Classifiche','Rubrica'],
+ swap:'Scambia A e B',reset:'Azzera',share:'Copia risultato',copied:'Copiato!',copyFail:'Copia il testo qui sotto:',
+ elH:'Bilancio degli elementi',crossH:'Gli incroci tra i pianeti',crossSub:'Come si parlano i vostri pianeti. Con i dati di nascita, gli aspetti esatti (entro 4°) pesano di più.',howLove:'Come amano',howSub:'Il tema in breve di ciascuno: chi è, cosa sente, come si mostra, come ama.',
+ skyH:'Il vostro cielo',skySub:'Come i pianeti di oggi toccano la coppia, e i giorni migliori del prossimo mese.',calH:'Calendario romantico',calSub:'Prossimi 30 giorni, la sera. ★ i tre giorni migliori. Tocca un giorno.',
+ othH:'Altre affinità',othSub:'Oroscopo cinese e numerologia, calcolati dalla data di nascita.',best:'Migliori abbinamenti',bestSub:'Segno solare contro segno solare. Tocca una riga o una casella per caricarla.',table:'Tabella delle affinità',
+ bookH:'Rubrica e gruppo',bookSub:'Salva le persone che confronti spesso, caricale in A o B e scopri le coppie più affini del gruppo.',saved:'Persone salvate',group:'Il gruppo',
+ foot:'Posizioni planetarie calcolate con formule astronomiche semplificate (circa un grado di precisione per i pianeti); capodanno cinese calcolato con il calendario lunisolare. Comuni italiani: circa 8.000, compresi quelli poi fusi; per i nati in Italia fuso e ora legale storica sono applicati in automatico. Per i nati all\'estero spunta la casella e inserisci coordinate e fuso. I dati restano solo in questo browser. L\'astrologia è un gioco: usala per divertirti e per parlarvi, non per decidere.',
+ who:['Persona A','Persona B'],name:'Nome',namePh:'Scrivi il nome…',dk:'Non so',fromBirth:'Calcola dalla nascita',date:'Data',time:'Ora',place:'Comune di nascita',placePh:'Scrivi il comune, es. Sarzana',abroad:'Nato/a all\'estero: inserisco coordinate e fuso',loading:'Carico i comuni…',noMatch:'Nessun comune trovato',lat:'Latitudine',lon:'Longitudine',tz:'Fuso (ore)',latPh:'es. 48.85',lonPh:'es. 2.35 (Est +)',tzPh:'es. 1, oppure 2 con ora legale',calc:'Calcola posizioni',
+ saveBook:'Salva in rubrica',savedOk:'Salvato in rubrica',needName:'Scrivi prima un nome',
+ needDate:'Inserisci almeno la data di nascita.',tzUsed:'Fuso usato: UTC',dst:' (ora legale)',pre66:' Prima del 1966 l\'ora legale non è stimata: se serve usa “Altra località”.',noPlace:'Senza comune uso l\'ora italiana e non calcolo l\'ascendente.',noTime:' Senza ora l\'ascendente non si può calcolare.',moonApprox:' (≈, ora sconosciuta)',
+ outer:'anello esterno',inner:'anello interno',lines:'linee: turchese armonia, corallo tensione',wheel:'Ruota zodiacale con le posizioni delle due persone',
+ addMore:'Aggiungi altri pianeti per vedere gli incroci.',and:'e',inLove:'In amore',inPassion:'Nella passione',fromSun:'dal Sole in',
+ roles:{sun:'chi è',moon:'cosa sente',asc:'come si mostra'},
+ of:(pl,n,s)=>`${pl} di ${n} in ${s}`,in:(pl,s)=>`${pl} in ${s}`,
+ signs:['Ariete','Toro','Gemelli','Cancro','Leone','Vergine','Bilancia','Scorpione','Sagittario','Capricorno','Acquario','Pesci'],
+ el:{F:'fuoco',E:'terra',A:'aria',W:'acqua'},elN:{F:'Fuoco',E:'Terra',A:'Aria',W:'Acqua'},mod:['cardinale','fisso','mobile'],
+ pl:{sun:'Sole',asc:'Ascendente',moon:'Luna',mer:'Mercurio',ven:'Venere',mar:'Marte'},
+ kw:[['coraggioso','diretto','impaziente'],['affidabile','sensuale','testardo'],['curioso','brillante','volubile'],['protettivo','intuitivo','lunatico'],['generoso','creativo','orgoglioso'],['preciso','pratico','critico'],['diplomatico','elegante','indeciso'],['intenso','magnetico','geloso'],['ottimista','libero','schietto'],['ambizioso','tenace','riservato'],['originale','indipendente','distaccato'],['empatico','sognatore','sfuggente']],
+ asp:[['Congiunzione','Stesso segno: vi riconoscete al volo, ma amplificate pregi e difetti a vicenda.'],['Semisestile','Segni vicini ma diversi: ognuno ha ciò che manca all\'altro, serve pazienza.'],['Sestile','Intesa facile e vivace: elementi compatibili che si stimolano.'],['Quadratura','Attrito e attrazione: scintille, ma anche scontri su tempi e priorità.'],['Trigono','Stesso elemento: armonia naturale, con il rischio di adagiarsi.'],['Quinconce','Linguaggi diversi che chiedono aggiustamenti continui.'],['Opposizione','Gli opposti si attraggono: magnetismo e complementarità, ma anche tira e molla.']],
+ elt:{'F-F':'Due fiamme: entusiasmo, energia e un pizzico di competizione. Divertimento garantito, ma chi cede per primo?','E-E':'Concretezza al quadrato: stabilità, progetti comuni e fiducia. Occhio alla routine.','A-A':'Intesa mentale immediata, idee e chiacchiere infinite; a volte manca il radicamento.','W-W':'Comprensione emotiva profonda, quasi telepatica; il rischio è farsi travolgere dagli umori.','A-F':'L\'aria alimenta il fuoco: coppia brillante, sociale e piena di stimoli.','E-W':'La terra accoglie l\'acqua: sicurezza, tenerezza e crescita reciproca.','E-F':'Il fuoco vuole correre, la terra costruire: ottima squadra se rispettano i tempi diversi.','F-W':'Vapore: attrazione forte e passionale, ma sensibilità e impulsività possono scottarsi.','A-E':'Testa e mani: idee contro pragmatismo; serve rispetto per stili molto diversi.','A-W':'Ragione ed emozione: si affascinano a vicenda, ma parlano lingue diverse.'},
+ elDom:e=>`Elemento dominante della coppia: ${e}.`,elMiss:{F:'Manca il fuoco: aggiungete entusiasmo e iniziativa.',E:'Manca la terra: servono progetti concreti e un po\' di routine.',A:'Manca l\'aria: parlatevi di più, uscite, condividete idee.',W:'Manca l\'acqua: date spazio alle emozioni e alla tenerezza.'},elBal:'Nessun elemento manca: una coppia ben bilanciata.',
+ ven:['Ama di slancio e vuole sentirsi scelto subito; si annoia con chi temporeggia.','Amore fisico e costante: coccole, buona tavola, fedeltà. Ha bisogno di tempi lenti e certezze.','Si innamora della mente: battute, messaggi, curiosità. Teme la routine più dei litigi.','Protettivo e tenero, cerca un nido; si apre solo quando si sente al sicuro.','Generoso e teatrale, ama ammirare ed essere ammirato; vuole gesti grandi e lealtà.','Dimostra amore con i fatti e con l\'attenzione ai dettagli; diffida delle promesse a parole.','Romantico e raffinato, cerca armonia ed eleganza; detesta i toni bruschi.','Tutto o niente: intensità, esclusività, fiducia profonda. Non perdona facilmente.','Ama in libertà e in movimento: viaggi, risate, ideali comuni. Scappa dalle gabbie.','Amore serio e costruttivo, lento a dichiararsi ma solido; pensa al lungo periodo.','Prima di tutto amicizia: vuole spazio, originalità e un partner fuori dagli schemi.','Sognatore ed empatico, si fonde con l\'altro; ha bisogno di dolcezza e immaginazione.'],
+ mar:['Desiderio diretto e impulsivo: ama prendere l\'iniziativa e le sfide.','Sensuale e senza fretta: contano i sensi, il contatto, il comfort.','Giocoso e mentale: parole, ironia e varietà accendono la fantasia.','La passione passa dall\'emozione: si lascia andare quando c\'è vera intimità.','Caloroso e scenico: ama sentirsi desiderato e far sentire speciale l\'altro.','Attento e premuroso, migliora con la confidenza; cura i dettagli.','Seduttivo ed estetico: atmosfera, reciprocità e complicità prima di tutto.','Il più intenso dello zodiaco: magnetico, profondo, totalizzante.','Avventuroso e spontaneo: ama la novità e il divertimento.','Controllato in pubblico, resistente e passionale in privato; cresce col tempo.','Sperimentale e anticonformista: servono libertà e sorpresa.','Romantico e fantasioso: cerca fusione, tenerezza e immaginazione.'],
+ cat:{amore:['Amore','Sentimenti che scorrono: vi capite e vi scegliete con naturalezza.','Buona base affettiva, da coltivare con attenzioni e qualche compromesso.','Visioni dell\'amore diverse: funziona se c\'è voglia di imparare l\'uno dall\'altra.'],
+  passione:['Passione e sessualità','Chimica forte: attrazione fisica e complicità vengono da sé.','Attrazione presente, che cresce con la confidenza e un po\' di fantasia.','Ritmi e desideri diversi: servono dialogo e curiosità reciproca.'],
+  emozioni:['Intesa emotiva','Vi sentite capiti: le emozioni hanno un porto sicuro.','Comprensione buona ma non automatica: parlatene invece di indovinare.','Reagite in modo diverso alle emozioni: pazienza e ascolto sono la chiave.'],
+  comunicazione:['Comunicazione','Parlate la stessa lingua: idee, battute e progetti fluiscono.','Vi capite, ma ogni tanto serve una traduzione.','Stili di comunicazione lontani: chiarite le cose prima che diventino nodi.'],
+  amicizia:['Amicizia','Complici e alleati: vi divertite e vi sostenete.','Buona compagnia, con interessi in parte diversi.','Mondi diversi: l\'amicizia è possibile ma chiede impegno.'],
+  lavoro:['Lavoro e progetti','Squadra efficace: obiettivi e metodi si incastrano.','Collaborazione utile se vi dividete bene i ruoli.','Metodi in conflitto: meglio regole chiare e ruoli separati.']},
+ verd:['Anime gemelle','Grande intesa','Buona affinità','Da coltivare','Sfida stimolante','Opposti difficili'],
+ today:'Oggi',phases:['Luna nuova','Luna crescente','Primo quarto','Gibbosa crescente','Luna piena','Gibbosa calante','Ultimo quarto','Luna calante'],lit:'illuminata',
+ dayMsg:['Cielo favorevole: perfetto per un appuntamento o una sorpresa.','Giornata tranquilla: buona per stare insieme senza pretese.','Qualche nuvola: meglio ascoltarsi che discutere.','Cielo nervoso: rimandate le discussioni importanti.'],
+ moonTo:(a,s)=>`Luna in ${a} al Sole in ${s}`,pTx:{h:'giornata serena e in sintonia.',t:'umore altalenante, meglio prendersi i propri tempi.',n:'giornata neutra.'},
+ retro:{mer:'Mercurio retrogrado: occhio ai malintesi e ai messaggi fraintesi.',ven:'Venere retrograda: tempo di bilanci in amore, possibili ritorni dal passato.'},rShort:'retr.',
+ coupleDay:'Voto di coppia',moonIn:'Luna in',
+ cnH:'Oroscopo cinese',nuH:'Numerologia',needDates:'Inserisci la data di nascita di entrambi in “Calcola dalla nascita” per vedere questa affinità.',
+ animals:['Topo','Bue','Tigre','Coniglio','Drago','Serpente','Cavallo','Capra','Scimmia','Gallo','Cane','Maiale'],cel:['Legno','Fuoco','Terra','Metallo','Acqua'],
+ cnName:(a,e)=>`${a} di ${e}`,
+ akw:['sveglio e intraprendente','paziente e affidabile','coraggiosa e passionale','gentile e raffinato','carismatico e ambizioso','saggio e misterioso','libero ed energico','creativa e dolce','ingegnosa e divertente','preciso e sincero','leale e protettivo','generoso e sereno'],
+ cnRel:{tri:'Triangolo di affinità: stessi valori e stesso ritmo, alleati naturali.',secret:'Amici segreti: un legame speciale, complementare e protettivo.',clash:'Segni in scontro: attrazione degli opposti, ma bisogni molto diversi.',harm:'Piccoli attriti quotidiani: serve pazienza per capirsi.',same:'Stesso animale: vi capite al volo, difetti compresi.',neutral:'Rapporto neutro: dipende da cosa costruite insieme.'},
+ cnEl:{same:'Stesso elemento: sintonia di fondo.',gen:'I vostri elementi si nutrono a vicenda.',ctl:'Un elemento tende a dominare l\'altro: equilibrio da cercare.'},
+ lp:'Numero del destino',
+ nkw:{1:'leader, indipendente, pioniere',2:'diplomatico, sensibile, collaborativo',3:'creativo, socievole, espressivo',4:'solido, metodico, leale',5:'libero, avventuroso, versatile',6:'protettivo, responsabile, affettuoso',7:'riflessivo, spirituale, analitico',8:'ambizioso, concreto, determinato',9:'generoso, idealista, compassionevole',11:'intuitivo, ispirato, visionario',22:'grande costruttore, pragmatico',33:'guida altruista e amorevole'},
+ nRel:{same:'Stesso numero: grande riconoscimento, ma anche gli stessi punti deboli.',group:'Numeri della stessa famiglia: modi simili di affrontare la vita.',diff:'Numeri diversi: vi completate se rispettate i tempi dell\'altro.'},
+ bookEmpty:'Nessuna persona salvata. Scrivi un nome nella scheda A o B e premi “Salva in rubrica”.',loadA:'Carica in A',loadB:'Carica in B',del:'Elimina',sure:'Sicuro?',
+ vsA:n=>`Più affini a ${n}`,grpNeed:'Salva almeno tre persone per vedere il confronto di gruppo.',bestPair:(a,b,v)=>`Coppia più affine del gruppo: ${a} e ${b} (${v}%).`,
+
+ persH:'Oroscopo personale',persSub:'Il profilo del segno e il cielo di oggi e della settimana, per una persona sola.',ruler:'Pianeta guida',plus:'Pregi',minus:'Difetti',bedH:'Com\'è a letto',bedOn:'Lo accende',bedOff:'Lo spegne',bedZone:'Zona sensibile',marsAdds:p=>`Con Marte in ${p} aggiunge:`,bestFor:'Più affini',
+ dayH:'Oggi per te',weekH:'La tua settimana',luckyN:'Numero fortunato',luckyC:'Colore',colors:{F:'rosso',E:'verde',A:'azzurro',W:'blu notte'},
+ areas:{amore:'Amore',lavoro:'Lavoro',energia:'Energia',umore:'Umore'},
+ areaTx:{amore:['Cuore aperto: è il momento di farsi avanti o di sorprendere chi ami.','Affetti tranquilli: piccoli gesti fanno la differenza.','Sentimenti suscettibili: meglio non drammatizzare.'],lavoro:['Idee chiare ed energia per concludere: osa.','Giornata ordinaria: procedi con metodo.','Attriti e rallentamenti: rimanda le decisioni importanti.'],energia:['Carica alta: sport, progetti, iniziative.','Energia nella media: dosa le forze.','Batterie scariche: riposo e ritmi lenti.'],umore:['Buonumore e serenità: goditi la giornata.','Umore stabile, con qualche alto e basso.','Un po\' di nervosismo: concediti spazi tuoi.']},
+ transit:{moon:'La Luna illumina',ven:'Venere porta piacere e amore in',mar:'Marte dà energia a',mer:'Mercurio fa pensare e parlare di'},
+ houses:['te stesso e la tua immagine','soldi e sicurezza','comunicazione e piccoli spostamenti','casa e famiglia','amore, creatività e divertimento','lavoro quotidiano e benessere','coppia e rapporti','intimità e trasformazioni','viaggi e nuove idee','carriera e obiettivi','amici e progetti','riposo e mondo interiore'],
+ house:n=>`${n}ª casa`,bestDay:'Giorno migliore',
+ bed:[['Passionale e diretto: ama prendere l\'iniziativa, il ritmo sostenuto e la spontaneità.','sfide, sorprese, intraprendenza','lentezza e troppi preamboli','testa e viso'],['Sensuale per eccellenza: tempi lunghi, coccole, massaggi, tutti i sensi coinvolti.','comfort, profumi, contatto fisico','fretta e ambienti scomodi','collo e gola'],['Giocoso e curioso: parole, ironia e fantasia contano quanto i gesti; ama la varietà.','chiacchiere maliziose, novità','routine e silenzio','braccia, mani e spalle'],['Tenero e profondo: dà il meglio quando si sente amato e al sicuro.','intimità emotiva, coccole','freddezza e distacco','petto'],['Generoso e teatrale: vuole sentirsi desiderato e ammirato, ama l\'atmosfera.','complimenti, passione esibita','indifferenza','schiena'],['Attento e premuroso: migliora con la confidenza e sorprende quando si lascia andare.','cura, gentilezza, pulizia','disordine e volgarità','addome'],['Raffinato e seduttivo: atmosfera, estetica e reciprocità prima di tutto.','romanticismo, eleganza, musica soffusa','rozzezza e squilibrio','zona lombare'],['Il più intenso dello zodiaco: magnetico, totalizzante, ama il mistero.','intensità, sguardi, segreti condivisi','superficialità','zona pelvica'],['Avventuroso e allegro: ama il gioco, la spontaneità e i luoghi insoliti.','avventura, risate, libertà','gelosia e monotonia','cosce e fianchi'],['Riservato fuori, resistente e passionale in privato: cresce col tempo.','fiducia, costanza, discrezione','fretta ed esibizionismo','ginocchia'],['Sperimentale e anticonformista: ama le novità e la complicità mentale.','originalità, libertà, idee nuove','possessività e convenzioni','polpacci e caviglie'],['Romantico e fantasioso: cerca fusione, dolcezza e un pizzico di sogno.','tenerezza, fantasia, musica','durezza e cinismo','piedi']],
+ pm:[['energia, coraggio, entusiasmo','impulsività, impazienza'],['lealtà, pazienza, sensualità','testardaggine, possessività'],['brillantezza, curiosità, ironia','incostanza, distrazione'],['dolcezza, intuito, protezione','suscettibilità, chiusura'],['generosità, calore, creatività','orgoglio, bisogno di attenzione'],['affidabilità, precisione, premura','pignoleria, ansia'],['fascino, equilibrio, gentilezza','indecisione, fuga dai conflitti'],['passione, profondità, lealtà','gelosia, rancore'],['ottimismo, apertura, allegria','impazienza, poca costanza'],['serietà, ambizione, affidabilità','rigidità, freddezza'],['originalità, amicizia, visione','distacco, ostinazione'],['empatia, fantasia, dolcezza','evasione, indecisione']],
+
+ modeC:'Affinità di coppia',modeS:'Oroscopo personalizzato',natH:'Il tuo tema natale',natHint:'Inserisci data, ora e comune di nascita in “Calcola dalla nascita” per il tema completo.',
+ natR:{sun:'Identità',moon:'Emozioni',asc:'Come appari',mer:'Mente',ven:'Amore',mar:'Desiderio'},elSolo:e=>`Elemento dominante: ${e}.`,elMissS:'Elemento che ti manca:',soloWheel:'Il tuo cielo di nascita',
+ moonT:['Emozioni rapide e intense: si accende e si calma in fretta, ha bisogno di indipendenza.','Emotivamente stabile: cerca sicurezza, comfort e affetto concreto.','Vive le emozioni con la testa: ha bisogno di parlarne e di stimoli.','Sensibilità profondissima e lunga memoria emotiva; bisogno di casa e protezione.','Ha bisogno di sentirsi apprezzato; emozioni calorose e generose.','Gestisce le emozioni con l\'ordine e il fare; si preoccupa per chi ama.','Cerca armonia e compagnia; soffre i conflitti.','Emozioni intense e segrete, fedeltà assoluta: difficile da ferire due volte.','Ottimista: per stare bene ha bisogno di libertà e di orizzonti nuovi.','Controlla le emozioni e si mostra forte; dentro è più tenero di quanto sembri.','Emozioni filtrate dalla ragione; ha bisogno di spazio e di amicizia.','Empatia altissima: assorbe gli stati d\'animo altrui, sognatore e intuitivo.'],
+ ascT:['Appare deciso, sportivo e diretto: colpisce con l\'energia.','Aria calma e rassicurante, presenza piacevole e solida.','Vivace, giovanile e comunicativo: fa amicizia ovunque.','Appare dolce, riservato e accogliente.','Presenza magnetica, sicurezza e stile: non passa inosservato.','Ordinato, discreto, elegante con semplicità.','Affascinante, gentile e curato nell\'aspetto.','Sguardo intenso, aria misteriosa e magnetica.','Aperto, allegro, sempre in movimento.','Serio, affidabile, autorevole già da giovane.','Originale e amichevole, ma un po\' distaccato.','Aria sognante, dolce ed empatica.'],
+ merT:['Pensiero veloce e diretto: dice subito quello che pensa.','Riflette con calma: idee concrete e tenaci.','Mente brillante e curiosa, parla con facilità di tutto.','Pensa con il cuore, ha un\'ottima memoria e comunica con sensibilità.','Parla con convinzione e calore, ama raccontare.','Mente analitica e precisa, ottima per i dettagli.','Diplomatico: sa vedere tutti i punti di vista.','Mente indagatrice che va in profondità; parole taglienti.','Pensiero ampio e filosofico, schietto e ottimista.','Pensiero pratico e strategico: parla poco ma bene.','Idee originali e innovative, ragionamento indipendente.','Pensiero intuitivo e creativo, comunica per immagini.'],
+ ascShort:'asc.'},
+en:{
+ doc:'Zodiamo · zodiac match & horoscope',title:'Zodiamo',leadS:'Your personalised horoscope: birth chart, sign profile, in bed, and today\'s and this week\'s sky.',lead:'What the stars say about you. Compare two people: sign, ascendant, Moon, Venus, Mars and Mercury. Pick the signs by hand or calculate them from date, time and place of birth.',
+ nav:['Personal horoscope','Result','Links','Your sky','Chinese & numbers','Rankings','Address book'],
+ swap:'Swap A and B',reset:'Reset',share:'Copy result',copied:'Copied!',copyFail:'Copy the text below:',
+ elH:'Element balance',crossH:'Planet-to-planet links',crossSub:'How your planets talk to each other. With birth data, exact aspects (within 4°) weigh more.',howLove:'How they love',howSub:'Each person in brief: who they are, what they feel, how they come across, how they love.',
+ skyH:'Your sky',skySub:'How today\'s planets touch the couple, and the best days of the coming month.',calH:'Romantic calendar',calSub:'Next 30 days, in the evening. ★ the three best days. Tap a day.',
+ othH:'Other affinities',othSub:'Chinese zodiac and numerology, calculated from the date of birth.',best:'Best matches',bestSub:'Sun sign against Sun sign. Tap a row or a cell to load it.',table:'Compatibility table',
+ bookH:'Address book & group',bookSub:'Save the people you compare often, load them into A or B and find the most compatible pairs in the group.',saved:'Saved people',group:'The group',
+ foot:'Planet positions are calculated with simplified astronomical formulas (about one degree of accuracy for the planets); Chinese New Year is computed from the lunisolar calendar. About 8,000 Italian towns, including former ones later merged; for people born in Italy the historical time zone and summer time are applied automatically. If born abroad, tick the box and enter coordinates and UTC offset. Your data stays in this browser only. Astrology is a game: use it for fun and to talk to each other, not to make decisions.',
+ who:['Person A','Person B'],name:'Name',namePh:'Type the name…',dk:'Don\'t know',fromBirth:'Calculate from birth',date:'Date',time:'Time',place:'Town of birth (Italy)',placePh:'Type the town, e.g. Sarzana',abroad:'Born abroad: enter coordinates and offset',loading:'Loading towns…',noMatch:'No town found',lat:'Latitude',lon:'Longitude',tz:'UTC offset (h)',latPh:'e.g. 48.85',lonPh:'e.g. 2.35 (East +)',tzPh:'e.g. 1, or 2 in summer time',calc:'Calculate positions',
+ saveBook:'Save to address book',savedOk:'Saved',needName:'Type a name first',
+ needDate:'Enter at least the date of birth.',tzUsed:'Offset used: UTC',dst:' (summer time)',pre66:' Summer time is not estimated before 1966: use “Other location” if needed.',noPlace:'Without a town I use Italian time and skip the ascendant.',noTime:' The ascendant needs a birth time.',moonApprox:' (≈, time unknown)',
+ outer:'outer ring',inner:'inner ring',lines:'lines: teal harmony, coral tension',wheel:'Zodiac wheel with both people\'s positions',
+ addMore:'Add more planets to see the links.',and:'and',inLove:'In love',inPassion:'In passion',fromSun:'from Sun in',
+ roles:{sun:'who they are',moon:'what they feel',asc:'how they come across'},
+ of:(pl,n,s)=>`${n}'s ${pl} in ${s}`,in:(pl,s)=>`${pl} in ${s}`,
+ signs:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'],
+ el:{F:'fire',E:'earth',A:'air',W:'water'},elN:{F:'Fire',E:'Earth',A:'Air',W:'Water'},mod:['cardinal','fixed','mutable'],
+ pl:{sun:'Sun',asc:'Ascendant',moon:'Moon',mer:'Mercury',ven:'Venus',mar:'Mars'},
+ kw:[['brave','direct','impatient'],['reliable','sensual','stubborn'],['curious','witty','restless'],['protective','intuitive','moody'],['generous','creative','proud'],['precise','practical','critical'],['diplomatic','elegant','indecisive'],['intense','magnetic','jealous'],['optimistic','free-spirited','blunt'],['ambitious','tenacious','reserved'],['original','independent','detached'],['empathetic','dreamy','elusive']],
+ asp:[['Conjunction','Same sign: you recognise each other instantly, but you also amplify each other\'s strengths and flaws.'],['Semi-sextile','Neighbouring yet different signs: each has what the other lacks, patience needed.'],['Sextile','Easy, lively understanding: compatible elements that spark each other.'],['Square','Friction and attraction: sparks, but also clashes over timing and priorities.'],['Trine','Same element: natural harmony, with the risk of getting too comfortable.'],['Quincunx','Different languages that need constant adjustment.'],['Opposition','Opposites attract: magnetism and complementarity, but also push and pull.']],
+ elt:{'F-F':'Two flames: enthusiasm, energy and a dash of competition. Fun guaranteed, but who gives in first?','E-E':'Practicality squared: stability, shared plans and trust. Watch out for routine.','A-A':'Instant mental connection, endless ideas and talk; sometimes lacking roots.','W-W':'Deep, almost telepathic emotional understanding; the risk is getting swept away by moods.','A-F':'Air feeds fire: a brilliant, social and stimulating couple.','E-W':'Earth holds water: security, tenderness and mutual growth.','E-F':'Fire wants to run, earth wants to build: a great team if they respect each other\'s pace.','F-W':'Steam: strong, passionate attraction, but sensitivity and impulsiveness can get burned.','A-E':'Head and hands: ideas versus pragmatism; respect for very different styles is needed.','A-W':'Reason and emotion: fascinated by each other, but speaking different languages.'},
+ elDom:e=>`The couple's dominant element: ${e}.`,elMiss:{F:'No fire: add enthusiasm and initiative.',E:'No earth: you need concrete plans and a bit of routine.',A:'No air: talk more, go out, share ideas.',W:'No water: make room for emotions and tenderness.'},elBal:'No element is missing: a well-balanced couple.',
+ ven:['Loves on impulse and wants to feel chosen right away; gets bored with people who hesitate.','Physical, steady love: cuddles, good food, loyalty. Needs a slow pace and certainty.','Falls for the mind: banter, messages, curiosity. Fears routine more than arguments.','Protective and tender, looking for a nest; opens up only when feeling safe.','Generous and theatrical, loves to admire and be admired; wants grand gestures and loyalty.','Shows love through actions and attention to detail; distrusts promises made of words.','Romantic and refined, seeks harmony and elegance; hates harsh tones.','All or nothing: intensity, exclusivity, deep trust. Doesn\'t forgive easily.','Loves freely and on the move: travel, laughter, shared ideals. Runs from cages.','Serious, constructive love, slow to declare but solid; thinks long term.','Friendship first: wants space, originality and an unconventional partner.','Dreamy and empathetic, merges with the other; needs sweetness and imagination.'],
+ mar:['Direct, impulsive desire: loves taking the initiative and a challenge.','Sensual and unhurried: the senses matter, touch and comfort.','Playful and mental: words, wit and variety fire the imagination.','Passion runs through emotion: lets go when there is real intimacy.','Warm and showy: loves feeling desired and making the other feel special.','Attentive and caring, gets better with familiarity; minds the details.','Seductive and aesthetic: atmosphere, reciprocity and complicity above all.','The most intense sign of the zodiac: magnetic, deep, all-consuming.','Adventurous and spontaneous: loves novelty and fun.','Reserved in public, enduring and passionate in private; grows over time.','Experimental and unconventional: needs freedom and surprise.','Romantic and imaginative: seeks closeness, tenderness and fantasy.'],
+ cat:{amore:['Love','Feelings flow: you understand and choose each other naturally.','A good emotional base, to be nurtured with care and some compromise.','Different views of love: it works if you are willing to learn from each other.'],
+  passione:['Passion & sex','Strong chemistry: physical attraction and complicity come naturally.','The attraction is there and grows with familiarity and a bit of imagination.','Different rhythms and desires: talking and mutual curiosity are needed.'],
+  emozioni:['Emotional bond','You feel understood: emotions have a safe harbour.','Good but not automatic understanding: talk instead of guessing.','You react differently to emotions: patience and listening are key.'],
+  comunicazione:['Communication','You speak the same language: ideas, jokes and plans flow.','You get each other, but sometimes need a translation.','Distant communication styles: clear things up before they become knots.'],
+  amicizia:['Friendship','Partners in crime: you have fun and back each other up.','Good company, with partly different interests.','Different worlds: friendship is possible but takes effort.'],
+  lavoro:['Work & projects','An effective team: goals and methods fit together.','Useful collaboration if you split roles well.','Clashing methods: better set clear rules and separate roles.']},
+ verd:['Soulmates','Great match','Good affinity','Worth nurturing','Stimulating challenge','Tough opposites'],
+ today:'Today',phases:['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'],lit:'lit',
+ dayMsg:['Favourable sky: perfect for a date or a surprise.','Calm day: good for easy time together.','A few clouds: better to listen than to argue.','Tense sky: postpone important discussions.'],
+ moonTo:(a,s)=>`Moon ${a} Sun in ${s}`,pTx:{h:'a calm, in-tune day.',t:'mood swings, take your time.',n:'a neutral day.'},
+ retro:{mer:'Mercury retrograde: watch out for misunderstandings and misread messages.',ven:'Venus retrograde: a time to review love, the past may come back.'},rShort:'retro',
+ coupleDay:'Couple score',moonIn:'Moon in',
+ cnH:'Chinese zodiac',nuH:'Numerology',needDates:'Enter both dates of birth in “Calculate from birth” to see this affinity.',
+ animals:['Rat','Ox','Tiger','Rabbit','Dragon','Snake','Horse','Goat','Monkey','Rooster','Dog','Pig'],cel:['Wood','Fire','Earth','Metal','Water'],
+ cnName:(a,e)=>`${e} ${a}`,
+ akw:['quick-witted and resourceful','patient and dependable','brave and passionate','gentle and refined','charismatic and ambitious','wise and mysterious','free-spirited and energetic','creative and gentle','clever and playful','precise and honest','loyal and protective','generous and easygoing'],
+ cnRel:{tri:'Affinity triangle: same values and rhythm, natural allies.',secret:'Secret friends: a special, complementary and protective bond.',clash:'Clashing signs: opposites attract, but needs are very different.',harm:'Small daily frictions: it takes patience to understand each other.',same:'Same animal: you get each other instantly, flaws included.',neutral:'Neutral pairing: it depends on what you build together.'},
+ cnEl:{same:'Same element: a shared undertone.',gen:'Your elements feed each other.',ctl:'One element tends to control the other: balance needed.'},
+ lp:'Life path number',
+ nkw:{1:'leader, independent, pioneer',2:'diplomatic, sensitive, cooperative',3:'creative, sociable, expressive',4:'solid, methodical, loyal',5:'free, adventurous, versatile',6:'nurturing, responsible, loving',7:'reflective, spiritual, analytical',8:'ambitious, practical, driven',9:'generous, idealistic, compassionate',11:'intuitive, inspired, visionary',22:'master builder, pragmatic',33:'selfless, loving guide'},
+ nRel:{same:'Same number: deep recognition, but also the same weak spots.',group:'Numbers from the same family: similar ways of approaching life.',diff:'Different numbers: you complete each other if you respect each other\'s pace.'},
+ bookEmpty:'No one saved yet. Type a name on card A or B and press “Save to address book”.',loadA:'Load into A',loadB:'Load into B',del:'Delete',sure:'Sure?',
+ vsA:n=>`Most compatible with ${n}`,grpNeed:'Save at least three people to see the group comparison.',bestPair:(a,b,v)=>`Most compatible pair in the group: ${a} and ${b} (${v}%).`,
+
+ persH:'Personal horoscope',persSub:'The sign profile plus today\'s and this week\'s sky, for one person.',ruler:'Ruling planet',plus:'Strengths',minus:'Weaknesses',bedH:'In bed',bedOn:'Turn-ons',bedOff:'Turn-offs',bedZone:'Sensitive spot',marsAdds:p=>`With Mars in ${p} they add:`,bestFor:'Best matches',
+ dayH:'Today for you',weekH:'Your week',luckyN:'Lucky number',luckyC:'Colour',colors:{F:'red',E:'green',A:'sky blue',W:'midnight blue'},
+ areas:{amore:'Love',lavoro:'Work',energia:'Energy',umore:'Mood'},
+ areaTx:{amore:['Open heart: time to make a move or surprise the one you love.','Calm affections: small gestures make the difference.','Touchy feelings: better not to dramatise.'],lavoro:['Clear ideas and drive to get things done: go for it.','An ordinary day: proceed with method.','Friction and delays: postpone big decisions.'],energia:['High charge: sport, projects, initiatives.','Average energy: pace yourself.','Low battery: rest and slow down.'],umore:['Good mood and calm: enjoy the day.','Stable mood, with a few ups and downs.','A little tense: give yourself some space.']},
+ transit:{moon:'The Moon lights up',ven:'Venus brings love and pleasure to',mar:'Mars energises',mer:'Mercury gets you thinking and talking about'},
+ houses:['yourself and your image','money and security','communication and short trips','home and family','love, creativity and fun','daily work and wellbeing','partnership and relationships','intimacy and transformation','travel and new ideas','career and goals','friends and projects','rest and your inner world'],
+ house:n=>`house ${n}`,bestDay:'Best day',
+ bed:[['Passionate and direct: loves taking the initiative, a fast pace and spontaneity.','challenges, surprises, boldness','slowness and too much build-up','head and face'],['Sensual par excellence: slow pace, cuddles, massages, all the senses involved.','comfort, scents, physical touch','rushing and uncomfortable settings','neck and throat'],['Playful and curious: words, wit and fantasy matter as much as touch; loves variety.','flirty talk, novelty','routine and silence','arms, hands and shoulders'],['Tender and deep: at their best when they feel loved and safe.','emotional intimacy, cuddles','coldness and distance','chest'],['Generous and theatrical: wants to feel desired and admired, loves atmosphere.','compliments, open passion','indifference','back'],['Attentive and caring: gets better with trust and surprises when they let go.','care, kindness, cleanliness','mess and vulgarity','belly'],['Refined and seductive: atmosphere, aesthetics and reciprocity above all.','romance, elegance, soft music','crudeness and imbalance','lower back'],['The most intense sign of the zodiac: magnetic, all-consuming, loves mystery.','intensity, gazes, shared secrets','superficiality','pelvic area'],['Adventurous and cheerful: loves play, spontaneity and unusual places.','adventure, laughter, freedom','jealousy and monotony','thighs and hips'],['Reserved outside, enduring and passionate in private: grows over time.','trust, consistency, discretion','rushing and showing off','knees'],['Experimental and unconventional: loves novelty and mental complicity.','originality, freedom, new ideas','possessiveness and conventions','calves and ankles'],['Romantic and imaginative: seeks closeness, sweetness and a touch of dream.','tenderness, fantasy, music','harshness and cynicism','feet']],
+ pm:[['energy, courage, enthusiasm','impulsiveness, impatience'],['loyalty, patience, sensuality','stubbornness, possessiveness'],['brilliance, curiosity, wit','inconsistency, distraction'],['sweetness, intuition, protectiveness','touchiness, withdrawal'],['generosity, warmth, creativity','pride, need for attention'],['reliability, precision, care','fussiness, anxiety'],['charm, balance, kindness','indecision, avoiding conflict'],['passion, depth, loyalty','jealousy, grudges'],['optimism, openness, cheerfulness','impatience, little consistency'],['seriousness, ambition, reliability','rigidity, coldness'],['originality, friendship, vision','detachment, stubbornness'],['empathy, imagination, sweetness','escapism, indecision']],
+
+ modeC:'Couple match',modeS:'Personal horoscope',natH:'Your birth chart',natHint:'Enter date, time and town of birth in “Calculate from birth” for the full chart.',
+ natR:{sun:'Identity',moon:'Emotions',asc:'How you come across',mer:'Mind',ven:'Love',mar:'Desire'},elSolo:e=>`Dominant element: ${e}.`,elMissS:'Missing element:',soloWheel:'Your birth sky',
+ moonT:['Quick, intense emotions: flares up and calms down fast, needs independence.','Emotionally steady: seeks security, comfort and tangible affection.','Processes feelings through the mind: needs to talk and to be stimulated.','Very deep sensitivity and a long emotional memory; needs home and protection.','Needs to feel appreciated; warm, generous emotions.','Handles emotions through order and doing; worries about loved ones.','Seeks harmony and company; suffers in conflict.','Intense, private emotions and total loyalty: hard to hurt twice.','Optimistic: needs freedom and new horizons to feel good.','Keeps emotions in check and looks strong; softer inside than it seems.','Emotions filtered by reason; needs space and friendship.','Very high empathy: absorbs other people\'s moods, dreamy and intuitive.'],
+ ascT:['Comes across as decisive, sporty and direct: makes an impression with energy.','Calm, reassuring air; a pleasant, solid presence.','Lively, youthful and talkative: makes friends everywhere.','Comes across as sweet, reserved and welcoming.','Magnetic presence, confidence and style: never goes unnoticed.','Neat, discreet, simply elegant.','Charming, kind and well groomed.','Intense gaze, a mysterious and magnetic air.','Open, cheerful, always on the move.','Serious, reliable, authoritative even when young.','Original and friendly, but a little detached.','Dreamy, sweet and empathetic air.'],
+ merT:['Fast, direct thinking: says what they think right away.','Thinks things over calmly: concrete, tenacious ideas.','Bright, curious mind, talks easily about anything.','Thinks with the heart, great memory, communicates sensitively.','Speaks with conviction and warmth, loves telling stories.','Analytical, precise mind, great with details.','Diplomatic: can see every point of view.','Probing mind that goes deep; sharp words.','Broad, philosophical thinking, frank and optimistic.','Practical, strategic thinking: says little but says it well.','Original, innovative ideas and independent reasoning.','Intuitive, creative thinking, communicates in images.'],
+ ascShort:'asc.'}};
+
+const KEY='astro-affinita-v2',BK='astro-affinita-rubrica';
+let L;try{L=localStorage.getItem(KEY+'-lang')}catch(e){}
+if(L!=='it'&&L!=='en')L=(navigator.language||'it').toLowerCase().startsWith('it')?'it':'en';
+const t=()=>T[L];
+const blank=()=>({name:'',sun:'',asc:'',moon:'',mer:'',ven:'',mar:'',deg:{},note:null,birth:{date:'',time:'',city:'',place:null,lat:'',lon:'',off:''}});
+const mig=b=>{if(b&&/^\d+$/.test(String(b.city))){const c=CITIES[+b.city];b.place=c?{n:c[0],pr:'',lat:c[1],lon:c[2]}:null;b.city=''}return b};
+let P=[blank(),blank()],R=[],rsel=0,selDay=0,lastTot=0;
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s)&&s.length===2)P=s.map(x=>Object.assign(blank(),x,{birth:mig(Object.assign(blank().birth,x&&x.birth))}))}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(BK)||'[]');if(Array.isArray(s))R=s.filter(x=>x&&x.name).map(x=>Object.assign(blank(),x,{birth:mig(Object.assign(blank().birth,x.birth))}))}catch(e){}
+if(P[0].sun==='')P[0].sun='4';if(P[1].sun==='')P[1].sun='8';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P));localStorage.setItem(KEY+'-lang',L);localStorage.setItem(BK,JSON.stringify(R))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const nm=i=>P[i].name||t().who[i];
+const dist=(a,b)=>{const d=Math.abs(a-b)%12;return Math.min(d,12-d)};
+const sn=i=>t().signs[i];
+const fmt=l=>{const s=Math.floor(l/30),x=l%30,dg=Math.floor(x),mn=Math.floor((x-dg)*60);return `${dg}°${String(mn).padStart(2,'0')}′ ${sn(s)}`};
+const val=(p,k)=>p[k]===''||p[k]==null?null:+p[k];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const heat=v=>`hsl(${Math.max(4,Math.min(150,(v-38)*2.5))},80%,${Math.max(60,Math.min(72,48+(v-40)*.45))}%)`;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* scoring */
+function pairScore(c,p,q,ka,kb){
+ const a=val(p,ka),b=val(q,kb);if(a==null||b==null)return null;
+ let s=c.t[dist(a,b)]+(c.el[ELM[a]]||0)+(c.el[ELM[b]]||0);
+ if(p.deg&&q.deg&&p.deg[ka]!=null&&q.deg[kb]!=null){let d=Math.abs(p.deg[ka]-q.deg[kb])%360;if(d>180)d=360-d;if([0,60,90,120,180].some(x=>Math.abs(d-x)<=4))s=60+(s-60)*1.2}
+ return s}
+function catScore(c,p,q){let s=0,w=0;for(const [x,y,wt] of c.p){const v=pairScore(c,p,q,x,y);if(v!=null){s+=v*wt;w+=wt}}return w?Math.max(12,Math.min(98,Math.round(s/w))):null}
+function total(p,q){let s=0,w=0;const r={};for(const c of CAT){const v=catScore(c,p,q);r[c.k]=v;if(v!=null){s+=v*WT[c.k];w+=WT[c.k]}}r.tot=w?Math.round(s/w):0;return r}
+const verdict=x=>t().verd[x>=85?0:x>=75?1:x>=65?2:x>=55?3:x>=45?4:5];
+const sunOnly=(a,b)=>total({sun:a,deg:{}},{sun:b,deg:{}}).tot;
+
+/* svg helpers */
+function gauge(v,col,size,stroke,label){const r=(size-stroke)/2-2,c=2*Math.PI*r,cx=size/2;
+ return `<circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${stroke}"/><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${c.toFixed(1)}" data-off="${(c*(1-v/100)).toFixed(1)}" transform="rotate(-90 ${cx} ${cx})" style="filter:drop-shadow(0 0 6px ${col})"/>${label||''}`}
+function animate(root){const els=root.querySelectorAll('[data-off]');requestAnimationFrame(()=>requestAnimationFrame(()=>els.forEach(e=>e.setAttribute('stroke-dashoffset',e.dataset.off))))}
+function countUp(el,to,suffix){if(reduce){el.textContent=to+suffix;return}const from=+(el.dataset.v||0),t0=performance.now();el.dataset.v=to;
+ const step=n=>{const k=Math.min(1,(n-t0)/900),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e)+suffix;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+
+/* people */
+const opt=(cur,none)=>(none?`<option value="">${none}</option>`:'')+GL.map((s,i)=>`<option value="${i}"${String(cur)===String(i)?' selected':''}>${g(s)} ${sn(i)}</option>`).join('');
+function posText(p){
+ const x=t(),ks=PK.filter(([k])=>p.deg&&p.deg[k]!=null);
+ let h=ks.map(([k])=>`<div><b>${x.pl[k]}</b> ${fmt(p.deg[k])}${k==='moon'&&!p.birth.time?x.moonApprox:''}</div>`).join('');
+ if(p.note){const n=p.note;let s='';if(n.need)s=x.needDate;else{if(n.off!=null)s=`${x.tzUsed}${n.off>=0?'+':''}${n.off}${n.dst?x.dst:''}.`;if(n.pre66)s+=x.pre66;if(n.noPlace)s=x.noPlace;if(n.noTime)s+=x.noTime}h+=`<p class="note">${esc(s.trim())}</p>`}
+ return h}
+const chipTxt=p=>{const s=+p.sun,x=t();return `${g(GL[s])} ${sn(s)} · ${x.el[ELM[s]]} · ${x.mod[s%3]}`};
+function renderPeople(){
+ const x=t();
+ $('ppl').innerHTML=P.map((p,i)=>`<div class="card glass" data-p="${i}">
+  <div class="wmb"><div class="wm" id="wm${i}">${g(GL[+p.sun])}</div></div>
+  <label class="nml" for="nm${i}">${x.name} · ${i?'B':'A'}</label>
+  <input class="nm" id="nm${i}" value="${esc(p.name)}" placeholder="${esc(x.namePh)}" maxlength="30">
+  <div class="chip" id="chip${i}">${chipTxt(p)}</div>
+  <div class="g6">${PK.map(([k,gl])=>`<label class="f"><span>${k==='asc'?x.pl.asc:g(gl)+' '+x.pl[k]}</span><select id="${k}${i}">${opt(p[k],k==='sun'?'':x.dk)}</select></label>`).join('')}</div>
+  <details${p.birth.date?' open':''}><summary>${x.fromBirth}</summary>
+   <label class="f"><span>${x.date}</span><input type="date" id="dt${i}" value="${esc(p.birth.date)}"></label>
+   <label class="f" style="margin-top:8px"><span>${x.time}</span><input type="time" id="tm${i}" value="${esc(p.birth.time)}"></label>
+   <div class="f" style="margin-top:8px"><label for="pl${i}">${x.place}</label><div class="ac"><input type="text" id="pl${i}" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ls${i}" placeholder="${x.placePh}" value="${esc(placeLabel(p.birth.place))}"${p.birth.city==='x'?' disabled':''}><ul class="acl hide" id="ls${i}" role="listbox"></ul></div></div>
+   <label class="chk"><input type="checkbox" id="ab${i}"${p.birth.city==='x'?' checked':''}> ${x.abroad}</label>
+   <div class="g6 ${p.birth.city==='x'?'':'hide'}" id="man${i}">
+    <label class="f"><span>${x.lat}</span><input type="number" step="0.01" id="la${i}" value="${esc(p.birth.lat)}" placeholder="${x.latPh}"></label>
+    <label class="f"><span>${x.lon}</span><input type="number" step="0.01" id="lo${i}" value="${esc(p.birth.lon)}" placeholder="${x.lonPh}"></label>
+    <label class="f" style="grid-column:1/-1"><span>${x.tz}</span><input type="number" step="0.5" id="of${i}" value="${esc(p.birth.off)}" placeholder="${x.tzPh}"></label>
+   </div>
+   <div class="acts"><button class="btn" type="button" id="go${i}">${x.calc}</button></div>
+   <div class="pos" id="pos${i}">${posText(p)}</div>
+  </details>
+  <div class="acts"><button class="btn ghost" type="button" id="sv${i}">${x.saveBook}</button><span class="note" id="svn${i}" style="margin:0"></span></div>
+ </div>`).join('');
+ P.forEach((p,i)=>{
+  $('nm'+i).addEventListener('input',e=>{p.name=e.target.value.trim();save();renderResults(false);renderLegend();renderOther();renderBook();renderPersonal();renderRank()});
+  PK.forEach(([k])=>$(k+i).addEventListener('change',e=>{p[k]=e.target.value;if(p.deg)delete p.deg[k];save();$('pos'+i).innerHTML=posText(p);updCard(i);renderAll(false)}));
+  [['dt','date'],['tm','time'],['la','lat'],['lo','lon'],['of','off']].forEach(([id,f])=>$(id+i).addEventListener('change',e=>{p.birth[f]=e.target.value;save();renderOther()}));
+  $('ab'+i).addEventListener('change',e=>{p.birth.city=e.target.checked?'x':'';$('man'+i).classList.toggle('hide',!e.target.checked);$('pl'+i).disabled=e.target.checked;save();renderOther()});
+  acSetup(i);
+  $('go'+i).addEventListener('click',()=>calc(i));
+  $('sv'+i).addEventListener('click',()=>saveBook(i));
+ });
+}
+function updCard(i){$('wm'+i).textContent=g(GL[+P[i].sun]);$('chip'+i).textContent=chipTxt(P[i])}
+function tzOff(zone,y,m,d,h){try{const f=new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+ const wall=Date.UTC(y,m-1,d,Math.floor(h),Math.round((h%1)*60));let u=wall-36e5;
+ for(let k=0;k<3;k++){const q=Object.fromEntries(f.formatToParts(new Date(u)).map(z=>[z.type,z.value]));u=wall-(Date.UTC(+q.year,+q.month-1,+q.day,+q.hour%24,+q.minute)-u)}
+ const o=(wall-u)/36e5;return isFinite(o)?o:AST.itOff(y,m,d,h)}catch(e){return AST.itOff(y,m,d,h)}}
+function birthJD(p){const b=p.birth;if(!b.date)return null;const [y,m,d]=b.date.split('-').map(Number);if(!y)return null;const [hh,mm]=b.time?b.time.split(':').map(Number):[12,0],h=hh+mm/60;
+ let off;if(b.city==='x'){off=parseFloat(b.off);if(isNaN(off))off=0}else off=tzOff('Europe/Rome',y,m,d,h);return AST.jd(y,m,d,h-off)}
+function calc(i){
+ const p=P[i],v=id=>$(id+i).value;
+ const date=v('dt'),time=v('tm'),city=$('ab'+i).checked?'x':'';
+ let place=p.birth.place;if(!place&&city!=='x'&&v('pl').trim()&&COM){const r=search(v('pl'))[0];if(r){place={n:r.n,pr:r.pr,lat:r.lat,lon:r.lon};$('pl'+i).value=placeLabel(place)}}
+ p.birth={date,time,city,place,lat:v('la'),lon:v('lo'),off:v('of')};
+ if(!date){p.note={need:1};$('pos'+i).innerHTML=posText(p);return}
+ const [y,m,d]=date.split('-').map(Number),[hh,mm]=time?time.split(':').map(Number):[12,0],h=hh+mm/60;
+ let lat=null,lon=null,off=1;const note={};
+ if(city==='x'){lat=parseFloat(v('la'));lon=parseFloat(v('lo'));off=parseFloat(v('of'));if(isNaN(off))off=0;if(isNaN(lat)||isNaN(lon))lat=lon=null;note.off=off}
+ else{off=tzOff('Europe/Rome',y,m,d,h);if(place){lat=place.lat;lon=place.lon;note.off=off;note.dst=off===2}else note.noPlace=1}
+ if(!time){lat=lon=null;note.noTime=1}
+ const ch=AST.chart(y,m,d,h,off,lat,lon);
+ p.deg={};for(const [k] of PK){if(ch[k]!=null){p.deg[k]=ch[k];p[k]=String(Math.floor(ch[k]/30))}else if(k==='asc')p.asc=''}
+ p.note=note;save();renderPeople();renderAll(false);
+}
+
+/* comuni autocomplete */
+let COM=null,comP=null;
+const nrm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const placeLabel=pl=>pl?pl.n+(pl.pr?` (${pl.pr})`:''):'';
+function loadCom(){if(!comP)comP=fetch('comuni.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>a.map(r=>({n:r[0],pr:r[1],lat:r[2],lon:r[3]}))).catch(()=>CITIES.map(c=>({n:c[0],pr:'',lat:c[1],lon:c[2]}))).then(a=>{a.forEach(c=>{c.k=nrm(c.n+' '+c.pr)});COM=a;return a});return comP}
+function search(q){q=nrm(q);if(!q||!COM)return[];const a=[],b=[];for(const c of COM){if(c.k.startsWith(q)){a.push(c);if(a.length>=8)break}else if(b.length<8&&c.k.includes(q))b.push(c)}return a.concat(b).slice(0,8)}
+function acSetup(i){
+ const inp=$('pl'+i),ul=$('ls'+i),p=P[i];let res=[],act=-1;
+ const close=()=>{ul.classList.add('hide');inp.setAttribute('aria-expanded','false');act=-1};
+ const pick=r=>{p.birth.place={n:r.n,pr:r.pr,lat:r.lat,lon:r.lon};inp.value=placeLabel(p.birth.place);close();save()};
+ const draw=()=>{const x=t();if(!COM){ul.innerHTML=`<li class="nores">${x.loading}</li>`}else if(!res.length){ul.innerHTML=`<li class="nores">${x.noMatch}</li>`}
+  else ul.innerHTML=res.map((r,k)=>`<li role="option" id="op${i}-${k}" aria-selected="${k===act}" data-k="${k}"><span>${esc(r.n)}</span><small>${esc(r.pr)}</small></li>`).join('');
+  ul.classList.remove('hide');inp.setAttribute('aria-expanded','true');inp.setAttribute('aria-activedescendant',act>=0?`op${i}-${act}`:'')};
+ const run=()=>{const q=inp.value;if(!q.trim()){close();return}if(!COM){draw();loadCom().then(()=>{if(document.activeElement===inp){res=search(inp.value);act=res.length?0:-1;draw()}});return}res=search(q);act=res.length?0:-1;draw()};
+ inp.addEventListener('focus',loadCom);
+ inp.addEventListener('input',()=>{p.birth.place=null;run()});
+ inp.addEventListener('keydown',e=>{if(ul.classList.contains('hide'))return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(res.length){act=(act+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;draw()}}else if(e.key==='Enter'){if(act>=0&&res[act]){e.preventDefault();pick(res[act])}}else if(e.key==='Escape')close()});
+ ul.addEventListener('mousedown',e=>e.preventDefault());
+ ul.addEventListener('click',e=>{const li=e.target.closest('li[data-k]');if(li)pick(res[+li.dataset.k])});
+ inp.addEventListener('blur',()=>setTimeout(close,120));
+}
+
+/* wheel */
+function renderLegend(){const x=t();if(solo()){$('legend').innerHTML=`<span><span class="dot" style="background:var(--a);color:var(--a)"></span><b>${esc(nm(0))}</b></span>`;return}$('legend').innerHTML=P.map((p,i)=>`<span><span class="dot" style="background:${i?'var(--b)':'var(--a)'};color:${i?'var(--b)':'var(--a)'}"></span><b>${esc(nm(i))}</b> ${i?x.inner:x.outer}</span>`).join('')+`<span>${x.lines}</span>`}
+function wheel(r){
+ const W=$('wheel'),C=210,pt=(rad,l)=>[(C-rad*Math.cos(l*Math.PI/180)).toFixed(1),(C+rad*Math.sin(l*Math.PI/180)).toFixed(1)];
+ let s=`<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7b5c"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
+ <radialGradient id="cg"><stop offset="0" stop-color="#2a1f66"/><stop offset="1" stop-color="#120d33"/></radialGradient></defs>`;
+ let tk='';for(let a=0;a<360;a+=5){const big=a%30===0,[x1,y1]=pt(big?203:206,a),[x2,y2]=pt(211,a);tk+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(200,185,255,${big?.7:.3})" stroke-width="${big?1.4:.8}"/>`}
+ s+=`<g class="spin">${tk}<circle cx="${C}" cy="${C}" r="214" fill="none" stroke="rgba(200,185,255,.15)" stroke-dasharray="2 6"/></g>`;
+ GL.forEach((z,i)=>{const a0=i*30,a1=a0+30,[x1,y1]=pt(198,a0),[x2,y2]=pt(198,a1),[x3,y3]=pt(160,a1),[x4,y4]=pt(160,a0),c=ELC[ELM[i]];
+  s+=`<path d="M${x1} ${y1}A198 198 0 0 0 ${x2} ${y2}L${x3} ${y3}A160 160 0 0 1 ${x4} ${y4}Z" fill="${c}" fill-opacity=".13" stroke="rgba(200,185,255,.22)"><title>${sn(i)}</title></path>`;
+  const [gx,gy]=pt(179,a0+15);s+=`<text x="${gx}" y="${gy}" text-anchor="middle" dominant-baseline="central" font-size="21" fill="${c}" filter="url(#glow)">${g(z)}</text>`});
+ s+=`<circle cx="${C}" cy="${C}" r="160" fill="rgba(10,8,30,.35)" stroke="rgba(200,185,255,.2)"/><circle cx="${C}" cy="${C}" r="125" fill="none" stroke="rgba(200,185,255,.1)" stroke-dasharray="1 5"/>`;
+ const pts=[[],[]];
+ P.forEach((p,i)=>{if(solo()&&i)return;PK.forEach(([k,gl],j)=>{const v=val(p,k);if(v==null)return;pts[i].push([k,gl,p.deg&&p.deg[k]!=null?p.deg[k]:v*30+4+j*4.4])})});
+ if(!solo())CROSS.forEach(([ka,kb])=>{const A=pts[0].find(z=>z[0]===ka),B=pts[1].find(z=>z[0]===kb);if(!A||!B)return;const ty=ASPT[dist(+P[0][ka],+P[1][kb])];if(ty==='n')return;
+  const [x1,y1]=pt(132,A[2]),[x2,y2]=pt(104,B[2]);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ty==='h'?'#5fe0cf':'#ff7b5c'}" stroke-opacity=".5" stroke-width="1.6" filter="url(#glow)"/>`});
+ const R0=86,circ=2*Math.PI*R0;
+ s+=`<circle cx="${C}" cy="${C}" r="98" fill="url(#cg)"/><circle cx="${C}" cy="${C}" r="${R0}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="9"/>
+ ${solo()?'<!--':''}<circle id="ring" cx="${C}" cy="${C}" r="${R0}" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${(circ*(1-lastTot/100)).toFixed(1)}" transform="rotate(-90 ${C} ${C})" filter="url(#glow)"/>${solo()?'-->':''}`;
+ pts.forEach((arr,i)=>arr.forEach(([k,gl,l])=>{const [x,y]=pt(i?112:142,l),col=i?'#5fe0cf':'#ff7b5c';
+  s+=`<g><title>${esc(nm(i))}: ${t().pl[k]} ${sn(Math.floor((((l%360)+360)%360)/30))}</title><circle cx="${x}" cy="${y}" r="12" fill="${col}" filter="url(#glow)"/><circle cx="${x}" cy="${y}" r="12" fill="${col}" stroke="#0b0920" stroke-width="1.5"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${gl==='AC'?9.5:13.5}" font-weight="800" fill="#140d2c">${gl==='AC'?'AC':g(gl)}</text></g>`}));
+ if(solo()){const s0=+P[0].sun;s+=`<text x="${C}" y="${C-8}" text-anchor="middle" dominant-baseline="central" font-size="64" fill="${ELC[ELM[s0]]}" filter="url(#glow)">${g(GL[s0])}</text><text x="${C}" y="${C+42}" text-anchor="middle" font-family="Marcellus,serif" font-size="22" fill="#f6f1ff">${esc(nm(0))}</text><text x="${C}" y="${C+64}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffd27a">${esc(t().soloWheel)}</text>`;W.innerHTML=s;W.setAttribute('aria-label',t().soloWheel);return}
+ s+=`<text id="wTot" x="${C}" y="${C+4}" text-anchor="middle" font-family="Marcellus,serif" font-size="50" fill="#f6f1ff">${lastTot}%</text><text x="${C}" y="${C+34}" text-anchor="middle" font-size="14" font-weight="700" fill="#ffd27a">${esc(verdict(r.tot))}</text>`;
+ W.innerHTML=s;W.setAttribute('aria-label',t().wheel);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const rg=$('ring');if(rg)rg.setAttribute('stroke-dashoffset',(circ*(1-r.tot/100)).toFixed(1))}));
+ const wt=$('wTot');wt.dataset.v=lastTot;countUp(wt,r.tot,'%');
+}
+
+/* results */
+function renderResults(anim){
+ const x=t(),r=total(P[0],P[1]),[A,B]=P,a=+A.sun,b=+B.sun;
+ const G=$('bigG');G.innerHTML=gauge(r.tot,'url(#bg)',200,14,`<text id="bigN" x="100" y="108" text-anchor="middle" font-family="Marcellus,serif" font-size="52" fill="#f6f1ff">${r.tot}%</text>`);
+ G.insertAdjacentHTML('afterbegin','<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7b5c"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs>');
+ animate(G);const bn=$('bigN');bn.dataset.v=lastTot;if(anim!==false)countUp(bn,r.tot,'%');
+ $('verd').textContent=verdict(r.tot);
+ $('elem').textContent=`${nm(0)} · ${sn(a)} (${x.el[ELM[a]]}) ${x.and} ${nm(1)} · ${sn(b)} (${x.el[ELM[b]]}). ${x.elt[[ELM[a],ELM[b]].sort().join('-')]}`;
+ $('cats').innerHTML=CAT.map(c=>{const v=r[c.k],tx=x.cat[c.k],col=CATC[c.k];return `<div class="glass cat"><svg class="gauge" viewBox="0 0 76 76" aria-hidden="true">${gauge(v,col,76,7,`<text x="38" y="43" text-anchor="middle" font-size="17" font-weight="800" fill="${col}">${v}</text>`)}</svg><div><h3>${tx[0]} <span style="color:${col};font-family:Manrope,sans-serif;font-weight:800;font-size:16px">${v}%</span></h3><p>${tx[v>=72?1:v>=52?2:3]}</p></div></div>`}).join('');
+ animate($('cats'));
+ // elements
+ const W8={sun:2,moon:2,asc:2,mer:1,ven:1,mar:1},cnt=P.map(p=>{const o={F:0,E:0,A:0,W:0};let tot=0;PK.forEach(([k])=>{const v=val(p,k);if(v!=null){o[ELM[v]]+=W8[k];tot+=W8[k]}});o.tot=tot;return o});
+ $('elBars').innerHTML=['F','E','A','W'].map(e=>`<div class="el"><span class="lb" style="color:${ELC[e]}">${x.elN[e]}</span>${cnt.map((c,i)=>`<span class="tr"><i style="width:${c.tot?Math.round(c[e]/c.tot*100):0}%;background:${i?'var(--b)':'var(--a)'}"></i></span><span class="n">${c.tot?Math.round(c[e]/c.tot*100):0}%</span>`).join('')}</div>`).join('');
+ const sum=e=>cnt[0][e]+cnt[1][e],dom=['F','E','A','W'].sort((p,q)=>sum(q)-sum(p))[0],miss=['F','E','A','W'].filter(e=>!sum(e));
+ $('elTxt').textContent=`${x.elDom(x.el[dom])} ${miss.length?miss.map(e=>x.elMiss[e]).join(' '):x.elBal}`;
+ // cross
+ const rows=CROSS.map(([ka,kb])=>{const va=val(A,ka),vb=val(B,kb);if(va==null||vb==null)return '';const k=dist(va,vb),[an,at]=x.asp[k];
+  return `<div class="x"><b>${esc(x.of(x.pl[ka],nm(0),sn(va)))} · ${esc(x.of(x.pl[kb],nm(1),sn(vb)))}</b><span class="tag t-${ASPT[k]}">${an}</span><small>${at}</small></div>`}).join('');
+ $('cross').innerHTML=rows||`<p class="note">${x.addMore}</p>`;
+ // profiles
+ $('profs').innerHTML=P.map((p,i)=>{const v=val(p,'ven'),m=val(p,'mar'),s=+p.sun;
+  const kw=['sun','moon','asc'].filter(k=>val(p,k)!=null).map(k=>`<span><b style="color:var(--c)">${x.pl[k]}</b> · ${x.roles[k]}: ${x.kw[+p[k]].join(', ')}</span>`).join('');
+  return `<div class="glass prof" style="--c:${i?'var(--b)':'var(--a)'}"><h3>${esc(nm(i))}</h3><div class="kw">${kw}</div>
+  <p><b>${x.inLove} (${v==null?x.fromSun+' '+sn(s):x.in(x.pl.ven,sn(v))}):</b> ${x.ven[v??s]}</p>
+  <p><b>${x.inPassion} (${m==null?x.fromSun+' '+sn(s):x.in(x.pl.mar,sn(m))}):</b> ${x.mar[m??s]}</p></div>`}).join('');
+ wheel(r);lastTot=r.tot;
+}
+function shareText(){const x=t(),r=total(P[0],P[1]);const who=i=>{const p=P[i];let s=`${nm(i)} (${sn(+p.sun)}`;if(val(p,'asc')!=null)s+=`, ${x.ascShort} ${sn(+p.asc)}`;return s+')'};
+ return `${x.title}: ${who(0)} + ${who(1)} = ${r.tot}% · ${verdict(r.tot)}\n`+CAT.map(c=>`${x.cat[c.k][0]} ${r[c.k]}%`).join(' · ')}
+
+/* sky */
+const TH=[6,0,6,-7,9,-2,-5];
+function dayInfo(J){const s=AST.at(J),sg=k=>Math.floor(s[k]/30);let v=50;
+ const C=[['moon','sun',1],['moon','moon',.8],['moon','ven',.6],['ven','sun',1],['ven','ven',.8],['mar','ven',.6],['mar','mar',.4]];
+ P.forEach(p=>C.forEach(([tk,pk,w])=>{const pv=val(p,pk);if(pv!=null)v+=TH[dist(sg(tk),pv)]*w}));
+ return{v:Math.max(8,Math.min(98,Math.round(v))),s}}
+const dayBand=v=>v>=70?0:v>=56?1:v>=42?2:3;
+function moonSvg(e){const r=52,c=60,rx=Math.abs(Math.cos(e*Math.PI/180))*r;let d;
+ if(e<180)d=`M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx} ${r} 0 0 ${e<90?0:1} ${c} ${c-r}Z`;
+ else d=`M${c} ${c-r}A${r} ${r} 0 0 0 ${c} ${c+r}A${rx} ${r} 0 0 ${e>270?1:0} ${c} ${c-r}Z`;
+ return `<svg class="moon" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="mg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#f1d9a0"/></radialGradient></defs><circle cx="${c}" cy="${c}" r="${r}" fill="#231a4e"/><path d="${d}" fill="url(#mg)"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(255,240,200,.25)"/></svg>`}
+function renderSky(){
+ const x=t(),J=AST.now(),di=dayInfo(J),s=di.s,e=AST.norm(s.moon-s.sun),ph=Math.floor(((e+22.5)%360)/45),ill=Math.round((1-Math.cos(e*Math.PI/180))/2*100);
+ const rm=AST.retro('mer',J),rv=AST.retro('ven',J);
+ const pls=['sun','moon','mer','ven','mar'].map(k=>`<span class="${(k==='mer'&&rm)||(k==='ven'&&rv)?'r':''}">${x.pl[k]} ${sn(Math.floor(s[k]/30))}${(k==='mer'&&rm)||(k==='ven'&&rv)?' ℞':''}</span>`).join('');
+ const lines=P.map((p,i)=>{const k=dist(Math.floor(s.moon/30),+p.sun);return `<li><b>${esc(nm(i))}</b>: ${esc(x.moonTo(x.asp[k][0].toLowerCase(),sn(+p.sun)))} – ${x.pTx[ASPT[k]]}</li>`}).join('');
+ const rets=[rm?x.retro.mer:'',rv?x.retro.ven:''].filter(Boolean).map(r=>`<li>${r}</li>`).join('');
+ $('today').innerHTML=`${moonSvg(e)}<div><h3>${x.today}: ${x.moonIn} ${sn(Math.floor(s.moon/30))}</h3><div class="ph">${x.phases[ph]} · ${ill}% ${x.lit}</div>
+  <p class="msg"><b style="color:${heat(di.v)}">${x.coupleDay} ${di.v}%</b> · ${x.dayMsg[dayBand(di.v)]}</p><div class="pl">${pls}</div><ul class="tl">${lines}${rets}</ul></div>`;
+ // calendar
+ const now=new Date(),days=[];for(let i=0;i<30;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,21);const inf=dayInfo(d.getTime()/864e5+2440587.5);days.push({d,v:inf.v,m:Math.floor(inf.s.moon/30)})}
+ const top=[...days].map((o,i)=>[o.v,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(z=>z[1]);
+ const loc=L==='it'?'it-IT':'en-GB',lead=(days[0].d.getDay()+6)%7;
+ const wd=[...Array(7)].map((_,i)=>new Date(2024,0,1+i).toLocaleDateString(loc,{weekday:'narrow'}));
+ $('cal').innerHTML=wd.map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(lead)+days.map((o,i)=>`<button type="button" data-i="${i}" class="${top.includes(i)?'best':''}" aria-pressed="${i===selDay}" style="background:${heat(o.v)}" aria-label="${o.d.toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long'})}: ${o.v}%">${o.d.getDate()}<small>${o.v}</small></button>`).join('');
+ const sd=days[selDay]||days[0];
+ $('cdet').innerHTML=`<b>${sd.d.toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long'})}</b> · ${x.coupleDay} ${sd.v}% · ${x.moonIn} ${g(GL[sd.m])} ${sn(sd.m)}<br>${x.dayMsg[dayBand(sd.v)]}`;
+ $('cal').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{selDay=+b.dataset.i;renderSky()}));
+}
+
+/* chinese + numerology */
+function chinese(p){const J=birthJD(p);if(J==null)return null;const y=+p.birth.date.slice(0,4),yr=J<AST.cny(y)?y-1:y,a=((yr-4)%12+12)%12,st=((yr-4)%10+10)%10;return{a,e:Math.floor(st/2),yr}}
+function cnScore(A,B){let s,rel;const d=dist(A.a,B.a);
+ if(A.a===B.a){s=72;rel='same'}else if(d===4){s=90;rel='tri'}else if((A.a+B.a)%12===1){s=88;rel='secret'}else if(d===6){s=36;rel='clash'}else if((A.a+B.a)%12===7){s=46;rel='harm'}else{s=62;rel='neutral'}
+ let er;if(A.e===B.e){s+=3;er='same'}else if((A.e+1)%5===B.e||(B.e+1)%5===A.e){s+=6;er='gen'}else{s-=6;er='ctl'}
+ return{s:Math.max(10,Math.min(98,s)),rel,er}}
+const dsum=n=>String(n).split('').reduce((a,c)=>a+ +c,0);
+function lifePath(date){if(!date)return null;let n=dsum(date.replace(/\D/g,''));while(n>9&&n!==11&&n!==22&&n!==33)n=dsum(n);return n}
+const NG=[0,0,1,2,1,0,2,0,1,2],nb=n=>n>9?dsum(n):n;
+function numScore(a,b){if(a===b)return{s:80,r:'same'};if(NG[nb(a)]===NG[nb(b)])return{s:88,r:'group'};return{s:58,r:'diff'}}
+function renderOther(){
+ const x=t(),cs=P.map(chinese),ns=P.map(p=>lifePath(p.birth.date));
+ const side=(i,big,label,sub)=>`<div style="--c:${i?'var(--b)':'var(--a)'}">${big}<div class="who"><b>${esc(nm(i))}</b>${label}${sub?'<br>'+sub:''}</div></div>`;
+ const mid=v=>`<div><svg viewBox="0 0 90 90" width="86" height="86" aria-hidden="true">${gauge(v,'#ffd27a',90,7,`<text x="45" y="51" text-anchor="middle" font-size="19" font-weight="800" fill="#ffd27a">${v}%</text>`)}</svg></div>`;
+ const ph='<div class="glyph" style="opacity:.25">?</div>';
+ let h=`<h3>${x.cnH}</h3><div class="pair">`;
+ const cnSide=i=>{const c=cs[i];return c?side(i,`<div class="glyph">${CN[c.a]}</div>`,`${x.cnName(x.animals[c.a],x.cel[c.e])} · ${c.yr}`,`<span style="font-family:'Noto Serif SC',serif">${CE[c.e]}</span> ${x.akw[c.a]}`):side(i,ph,'—','')};
+ if(cs[0]&&cs[1]){const r=cnScore(cs[0],cs[1]);h+=cnSide(0)+mid(r.s)+cnSide(1)+`</div><p class="tx"><b>${x.cnRel[r.rel]}</b> ${x.cnEl[r.er]}</p>`}
+ else h+=cnSide(0)+'<div class="mid">+</div>'+cnSide(1)+`</div><p class="tx empty">${x.needDates}</p>`;
+ $('cn').innerHTML=h;
+ const nSide=i=>ns[i]?side(i,`<div class="num">${ns[i]}</div>`,x.lp,x.nkw[ns[i]]):side(i,'<div class="num" style="opacity:.25">?</div>','—','');
+ let n=`<h3>${x.nuH}</h3><div class="pair">`;
+ if(ns[0]&&ns[1]){const r=numScore(ns[0],ns[1]);n+=nSide(0)+mid(r.s)+nSide(1)+`</div><p class="tx"><b>${x.nRel[r.r]}</b></p>`}
+ else n+=nSide(0)+'<div class="mid">+</div>'+nSide(1)+`</div><p class="tx empty">${x.needDates}</p>`;
+ $('nu').innerHTML=n;animate($('cn'));animate($('nu'));
+}
+
+/* personal horoscope */
+let psel=0;
+let MODE='c';try{if(localStorage.getItem(KEY+'-mode')==='s')MODE='s'}catch(e){}
+const solo=()=>MODE==='s';
+function persDay(p,J){const s=AST.at(J),sg=k=>Math.floor(s[k]/30),sun=+p.sun,nv=k=>val(p,k)??sun,cl=v=>Math.max(15,Math.min(98,Math.round(v)));
+ const r={amore:cl(52+2*TH[dist(sg('ven'),sun)]+1.5*TH[dist(sg('moon'),nv('ven'))]),lavoro:cl(52+2*TH[dist(sg('mar'),sun)]+1.5*TH[dist(sg('mer'),sun)]),energia:cl(52+2*TH[dist(sg('mar'),nv('mar'))]+1.5*TH[dist(sg('sun'),sun)]),umore:cl(52+2.5*TH[dist(sg('moon'),nv('moon'))])};
+ r.tot=Math.round((r.amore+r.lavoro+r.energia+r.umore)/4);r.s=s;return r}
+function renderPersonal(){
+ if(solo())psel=0;
+ const x=t(),p=P[psel],s=+p.sun,J=AST.now(),d=persDay(p,J),col=psel?'var(--b)':'var(--a)';
+ $('psel').innerHTML=P.map((q,i)=>`<button type="button" data-i="${i}" aria-pressed="${psel===i}">${g(GL[+q.sun])} ${esc(nm(i))}</button>`).join('');
+ $('psel').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{psel=+b.dataset.i;renderPersonal()}));
+ const best=GL.map((z,i)=>[i,sunOnly(s,i)]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i,v])=>`${g(GL[i])} ${sn(i)} ${v}%`).join(' · ');
+ const bd=x.bed[s],mr=val(p,'mar');
+ const hs=k=>((Math.floor(d.s[k]/30)-s+12)%12);
+ const lines=['moon','ven','mar','mer'].map(k=>`<li><b>${x.transit[k]}</b> ${x.houses[hs(k)]} <small>(${x.pl[k]} ${sn(Math.floor(d.s[k]/30))}, ${x.house(hs(k)+1)})</small></li>`).join('');
+ const now=new Date(),wk=[...Array(7)].map((_,i)=>{const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,12);return{dt,v:persDay(p,dt.getTime()/864e5+2440587.5).tot}});
+ const bi=wk.reduce((m,o,i)=>o.v>wk[m].v?i:m,0),loc=L==='it'?'it-IT':'en-GB';
+ const lucky=((now.getDate()*7+now.getMonth()*3+s*5)%9)+1,lc=ELM[Math.floor(d.s.moon/30)];
+ $('pers').innerHTML=`<div class="glass pc1" style="--c:${col}">
+   <div class="pwm">${g(GL[s])}</div>
+   <h3>${esc(nm(psel))}</h3><div class="chip">${chipTxt(p)} · ${x.ruler}: ${L==='it'?RUL[s]:RULE[s]}</div>
+   <div class="kw" style="margin-top:10px">${x.kw[s].map(w=>`<span>${w}</span>`).join('')}</div>
+   <p><b>${x.plus}:</b> ${x.pm[s][0]}</p><p><b>${x.minus}:</b> ${x.pm[s][1]}</p>
+   <p><b>${x.inLove}:</b> ${x.ven[val(p,'ven')??s]}</p>
+   <p><b>${x.bestFor}:</b> ${best}</p>
+   <div class="bed"><h4>${x.bedH}</h4><p>${bd[0]}</p>
+    <div class="bg3"><div><small>${x.bedOn}</small>${bd[1]}</div><div><small>${x.bedOff}</small>${bd[2]}</div><div><small>${x.bedZone}</small>${bd[3]}</div></div>
+    ${mr!=null&&mr!==s?`<p class="note">${x.marsAdds(sn(mr))} ${x.mar[mr]}</p>`:''}</div>
+  </div>
+  <div class="glass pc2">
+   <h3>${x.dayH} <span style="color:${heat(d.tot)};font-family:Manrope,sans-serif;font-weight:800;font-size:20px">${d.tot}%</span></h3>
+   <div class="ar">${Object.keys(x.areas).map(k=>`<div><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">${gauge(d[k],CATC[{amore:'amore',lavoro:'lavoro',energia:'passione',umore:'emozioni'}[k]],64,6,`<text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="#f6f1ff">${d[k]}</text>`)}</svg><b>${x.areas[k]}</b><span>${x.areaTx[k][d[k]>=66?0:d[k]>=48?1:2]}</span></div>`).join('')}</div>
+   <ul class="tl">${lines}</ul>
+   <div class="luck"><span>${x.luckyN} <b>${lucky}</b></span><span>${x.luckyC} <b style="color:${ELC[lc]}">${x.colors[lc]}</b></span></div>
+   <h4 style="margin-top:16px">${x.weekH}</h4>
+   <div class="wk">${wk.map((o,i)=>`<div class="${i===bi?'bd':''}"><i style="height:${o.v}%;background:${heat(o.v)}"></i><small>${o.dt.toLocaleDateString(loc,{weekday:'short'})}</small></div>`).join('')}</div>
+   <p class="note">${x.bestDay}: <b style="color:var(--gold)">${wk[bi].dt.toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long'})}</b> (${wk[bi].v}%)</p>
+  </div>${natal(p,col)}`;
+ animate($('pers'));
+}
+
+function natal(p,col){
+ const x=t(),txt={sun:s=>`${x.kw[s].join(', ')}. ${x.plus}: ${x.pm[s][0]}.`,moon:s=>x.moonT[s],asc:s=>x.ascT[s],mer:s=>x.merT[s],ven:s=>x.ven[s],mar:s=>x.mar[s]};
+ const order=['sun','moon','asc','mer','ven','mar'],gl=Object.fromEntries(PK);
+ const tiles=order.filter(k=>val(p,k)!=null).map(k=>{const s=+p[k];return `<div class="nt"><div class="nh"><span class="ng">${k==='asc'?'AC':g(gl[k])}</span><div><b>${x.natR[k]}</b><small>${x.pl[k]} ${x.in('',sn(s)).trim()}${p.deg&&p.deg[k]!=null?' · '+fmt(p.deg[k]).split(' ')[0]:''}</small></div><span class="nz" style="color:${ELC[ELM[s]]}">${g(GL[s])}</span></div><p>${txt[k](s)}</p></div>`}).join('');
+ const W8={sun:2,moon:2,asc:2,mer:1,ven:1,mar:1},o={F:0,E:0,A:0,W:0};let tot=0;order.forEach(k=>{const v=val(p,k);if(v!=null){o[ELM[v]]+=W8[k];tot+=W8[k]}});
+ const dom=['F','E','A','W'].sort((a,b)=>o[b]-o[a])[0],miss=['F','E','A','W'].filter(e=>!o[e]);
+ const bars=['F','E','A','W'].map(e=>`<div class="el"><span class="lb" style="color:${ELC[e]};grid-row:auto">${x.elN[e]}</span><span class="tr"><i style="width:${Math.round(o[e]/tot*100)}%;background:${ELC[e]}"></i></span><span class="n">${Math.round(o[e]/tot*100)}%</span></div>`).join('');
+ const c=chinese(p),lp=lifePath(p.birth.date);
+ const extra=(c?`<span><span style="font-family:'Noto Serif SC',serif;color:var(--gold)">${CN[c.a]}</span> ${x.cnName(x.animals[c.a],x.cel[c.e])}: ${x.akw[c.a]}</span>`:'')+(lp?`<span><b style="color:var(--gold)">${lp}</b> ${x.lp}: ${x.nkw[lp]}</span>`:'');
+ return `<div class="glass pc3" style="--c:${col}"><h3>${x.natH}</h3>${p.deg&&p.deg.moon!=null?'':`<p class="note">${x.natHint}</p>`}
+  <div class="ntg">${tiles}</div>
+  <div class="nb"><div><p style="margin:0">${x.elSolo(x.el[dom])}${miss.length?' '+x.elMissS+' '+miss.map(e=>x.el[e]).join(', ')+'.':''}</p>${extra?`<div class="luck">${extra}</div>`:''}</div><div>${bars}</div></div></div>`}
+
+/* rankings */
+function renderRank(){
+ $('rsel').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${rsel===i}">${g(GL[+p.sun])} ${esc(nm(i))}</button>`).join('');
+ $('rsel').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{rsel=+b.dataset.i;renderRank()}));
+ const me=+P[rsel].sun,list=GL.map((s,i)=>[i,sunOnly(me,i)]).sort((a,b)=>b[1]-a[1]);
+ $('rank').innerHTML=list.map(([i,v])=>`<button class="rk" type="button" data-s="${i}"><span>${g(GL[i])} ${sn(i)}</span><span class="bar"><i style="width:${v}%;background:${heat(v)};box-shadow:0 0 10px ${heat(v)}"></i></span><span>${v}%</span></button>`).join('');
+ $('rank').querySelectorAll('.rk').forEach(b=>b.addEventListener('click',()=>{const o=+b.dataset.s;load(rsel===0?me:o,rsel===0?o:me)}));
+}
+function renderMatrix(){
+ const a=+P[0].sun,b=+P[1].sun,x=t();
+ let h='<tr><th></th>'+GL.map((s,i)=>`<th title="${sn(i)}">${g(s)}</th>`).join('')+'</tr>';
+ GL.forEach((s,i)=>{h+=`<tr><th title="${sn(i)}">${g(s)}</th>`+GL.map((z,j)=>{const v=sunOnly(i,j);return `<td data-a="${i}" data-b="${j}" class="${i===a&&j===b?'on':''}" style="background:${heat(v)}" title="${sn(i)} ${x.and} ${sn(j)}: ${v}%">${v}</td>`}).join('')+'</tr>'});
+ const tb=$('mx');tb.innerHTML=h;tb.querySelectorAll('td').forEach(td=>td.addEventListener('click',()=>load(+td.dataset.a,+td.dataset.b)));
+}
+function load(a,b){P=P.map((p,i)=>Object.assign(blank(),{name:p.name,sun:String(i?b:a)}));save();renderAll(true);scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
+
+/* address book */
+function saveBook(i){const p=P[i],x=t(),n=$('svn'+i);if(!p.name){n.textContent=x.needName;$('nm'+i).focus();return}
+ const c=clone(p);c.note=null;const k=R.findIndex(r=>r.name.toLowerCase()===p.name.toLowerCase());if(k>=0)R[k]=c;else R.push(c);
+ save();n.textContent=x.savedOk;setTimeout(()=>{n.textContent=''},2200);renderBook()}
+function renderBook(){
+ const x=t();
+ $('chips').innerHTML=R.length?`<div class="chips">${R.map((r,j)=>`<div class="pc"><b>${g(GL[+r.sun])} ${esc(r.name)}</b><button type="button" class="la" data-j="${j}" data-to="0" aria-label="${x.loadA}: ${esc(r.name)}">A</button><button type="button" class="lb" data-j="${j}" data-to="1" aria-label="${x.loadB}: ${esc(r.name)}">B</button><button type="button" class="del" data-j="${j}" aria-label="${x.del}: ${esc(r.name)}">✕</button></div>`).join('')}</div>`:`<p class="note">${x.bookEmpty}</p>`;
+ $('chips').querySelectorAll('button[data-to]').forEach(b=>b.addEventListener('click',()=>{const j=+b.dataset.j;P[+b.dataset.to]=Object.assign(blank(),clone(R[j]));save();renderAll(true);scrollTo({top:0,behavior:reduce?'auto':'smooth'})}));
+ $('chips').querySelectorAll('button.del').forEach(b=>b.addEventListener('click',()=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=x.sure;setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='✕'}},3000);return}R.splice(+b.dataset.j,1);save();renderBook()}));
+ const others=R.filter(r=>r.name.toLowerCase()!==(P[0].name||'').toLowerCase());
+ $('vsA').innerHTML=others.length?`<h3 style="font-size:20px;margin-bottom:6px">${esc(x.vsA(nm(0)))}</h3><div class="rank">${others.map(r=>[r,total(P[0],r).tot]).sort((a,b)=>b[1]-a[1]).map(([r,v])=>`<div class="rk" style="cursor:default"><span>${g(GL[+r.sun])} ${esc(r.name)}</span><span class="bar"><i style="width:${v}%;background:${heat(v)}"></i></span><span>${v}%</span></div>`).join('')}</div>`:'';
+ if(R.length<3){$('grp').innerHTML=`<p class="note">${x.grpNeed}</p>`;return}
+ let best=[0,0,-1],h='<tr><th></th>'+R.map(r=>`<th title="${esc(r.name)}">${esc(r.name.slice(0,8))}</th>`).join('')+'</tr>';
+ R.forEach((r,i)=>{h+=`<tr><th style="text-align:start" title="${esc(r.name)}">${esc(r.name.slice(0,10))}</th>`+R.map((q,j)=>{if(i===j)return '<td style="background:rgba(255,255,255,.05)"></td>';const v=total(r,q).tot;if(i<j&&v>best[2])best=[i,j,v];return `<td style="background:${heat(v)}" title="${esc(r.name)} ${x.and} ${esc(q.name)}: ${v}%">${v}</td>`}).join('')+'</tr>'});
+ $('grp').innerHTML=`<p class="tx" style="margin:6px 0 0"><b style="color:var(--gold)">${esc(x.bestPair(R[best[0]].name,R[best[1]].name,best[2]))}</b></p><div class="scroll"><table class="mx gm">${h}</table></div>`;
+}
+
+/* lang + boot */
+function applyLang(){
+ const x=t();document.documentElement.lang=L;document.title=x.doc;
+ document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=x[e.dataset.t]});
+ $('lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+ $('nav').innerHTML=NAV.map((id,i)=>solo()&&!['personale','classifica'].includes(id)?'':`<a href="#${id}">${x.nav[i]}</a>`).join('');
+ document.body.classList.toggle('solo',solo());if(solo())document.querySelector('[data-t=lead]').textContent=x.leadS;
+ $('mode').innerHTML=[['c',x.modeC],['s',x.modeS]].map(([m,l])=>`<button type="button" data-m="${m}" aria-pressed="${MODE===m}">${l}</button>`).join('');
+ $('mode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{MODE=b.dataset.m;try{localStorage.setItem(KEY+'-mode',MODE)}catch(e){}renderAll(true)}));
+}
+function renderAll(people){if(people){applyLang();renderPeople()}renderResults();renderPersonal();renderLegend();renderSky();renderOther();renderRank();renderMatrix();renderBook()}
+function stars(){const W=Math.max(innerWidth,1200),H=Math.max(innerHeight,900);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ [['s1',160,.9],['s2',70,.8],['s3',22,.95]].forEach(([c,n,o])=>{const el=document.querySelector('#sky .'+c);el.style.boxShadow=[...Array(n)].map(()=>`${Math.round(rnd()*W)}px ${Math.round(rnd()*H)}px rgba(255,${235+Math.round(rnd()*20)},${215+Math.round(rnd()*40)},${(o*(.4+rnd()*.6)).toFixed(2)})`).join(',')})}
+$('lang').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{L=b.dataset.l;save();renderAll(true)}));
+$('swap').addEventListener('click',()=>{P.reverse();save();renderAll(true)});
+$('reset').addEventListener('click',()=>{P=[blank(),blank()];P[0].sun='4';P[1].sun='8';save();renderAll(true)});
+$('share').addEventListener('click',()=>{const txt=shareText(),b=$('share'),ta=$('shareTxt'),x=t();
+ const fail=()=>{ta.value=txt;ta.classList.remove('hide');ta.focus();ta.select();b.textContent=x.copyFail};
+ try{navigator.clipboard.writeText(txt).then(()=>{b.textContent=x.copied;ta.classList.add('hide');setTimeout(()=>{b.textContent=x.share},2000)},fail)}catch(e){fail()}});
+stars();renderAll(true);
+}
+</script>
+</body>
+</html>
